@@ -1232,10 +1232,22 @@ html, body {
 }
 
 /* --- F.R.I.D.A.Y. v2 Obsidian Bento & Cyan/Emerald Polish --- */
+.v2-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #00e5ff, #10b981);
+  color: #041318;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+  flex: 0 0 auto;
+}
 .card {
+  border-color: rgba(0, 229, 255, 0.16);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .card:hover {
@@ -1281,4 +1293,67 @@ html, body {
 }
 input[type="range"] {
   accent-color: var(--accent);
+}
+
+/* --- F.R.I.D.A.Y. v2 Clock Hero + SVG Battery Ring --- */
+.v2-clock-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+}
+.v2-clock-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.v2-pair-pill {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+  font-size: 11px; color: var(--muted); padding: 3px 9px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.v2-bat-ring {
+  position: relative; width: 64px; height: 64px; flex: 0 0 auto;
+  display: grid; place-items: center;
+}
+.v2-ring-svg { width: 64px; height: 64px; transform: rotate(-90deg); }
+.v2-ring-bg { fill: none; stroke: rgba(148, 163, 184, 0.16); stroke-width: 5; }
+.v2-ring-fg {
+  fill: none; stroke-width: 5; stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease;
+  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));
+}
+.v2-ring-txt {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; line-height: 1.05;
+}
+.v2-ring-txt b { font-size: 14px; font-weight: 800; color: var(--text); }
+.v2-ring-txt small { font-size: 8.5px; letter-spacing: 0.08em; color: var(--muted); margin-top: 1px; }
+
+/* --- F.R.I.D.A.Y. v2 4-Tile Bento Quick Controls --- */
+.v2-qc-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%; margin-bottom: 8px;
+}
+.v2-qc-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  padding: 9px 4px; border-radius: 13px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(148, 163, 184, 0.16);
+  color: var(--text); font-size: 10.5px; font-weight: 600;
+  transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.v2-qc-tile:active { transform: scale(0.95); }
+.v2-qc-tile .v2-qc-ico { color: #00e5ff; display: grid; place-items: center; }
+.v2-qc-tile.on {
+  background: rgba(0, 229, 255, 0.14); border-color: rgba(0, 229, 255, 0.48);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.2);
+}
+.v2-qc-tile.danger {
+  background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.48); color: #fca5a5;
+}
+.v2-qc-tile.danger .v2-qc-ico { color: #f87171; }
+.v2-qc-slider { display: flex; align-items: center; gap: 8px; color: var(--muted); width: 100%; }
+.v2-qc-slider .vol-range { flex: 1 1 auto; }
+
+/* --- F.R.I.D.A.Y. v2 Audio Studio & Deck Glow --- */
+.ms-hero-play {
+  background: linear-gradient(135deg, #00e5ff, #10b981) !important;
+  color: #041318 !important;
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.42) !important;
+}
+.deck-tile {
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 16px rgba(0, 0, 0, 0.28);
 }

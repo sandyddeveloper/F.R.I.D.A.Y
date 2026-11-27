@@ -221,12 +221,24 @@ export async function renderMobileWidget(type, card, body, tag, wCfg) {
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...(wCfg.opts?.showSeconds ? { second: '2-digit' } : {}) });
     const dateStr = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-    tag.innerHTML = t.batteryPct >= 0 ? (t.charging ? `<span class="inline-tag">${ico('zap', 12)} ${t.batteryPct}%</span>` : `${t.batteryPct}%`) : '--';
-    body.innerHTML = `<div class="clock-hero">
-      <div class="big-time" data-live="clock">${timeStr}</div>
-      <div class="clock-meta">
-        <div class="sub-muted" style="margin-top:0">${dateStr}</div>
-        <div class="clock-dev">${esc(t.deviceName || 'Mobile')}</div>
+    const bat = typeof t.batteryPct === 'number' && t.batteryPct >= 0 ? Math.min(100, Math.max(0, t.batteryPct)) : 0;
+    const circ = 2 * Math.PI * 26;
+    const dash = ((100 - bat) / 100) * circ;
+    const paired = Array.isArray(state.pairedDevices) ? state.pairedDevices : [];
+    const devLabel = paired[0]?.name ? `Paired · ${paired[0].name}` : (t.deviceName || 'Mobile');
+    tag.innerHTML = t.charging ? `<span class="inline-tag">${ico('zap', 12)} Charging</span>` : esc(dateStr);
+    body.innerHTML = `<div class="clock-hero v2-clock-hero">
+      <div class="v2-clock-left">
+        <div class="big-time" data-live="clock">${timeStr}</div>
+        <div class="v2-pair-pill"><span class="dot ${paired.length ? 'on' : ''}"></span><span>${esc(devLabel)}</span></div>
+      </div>
+      <div class="v2-bat-ring" title="Battery &amp; Thermal">
+        <svg viewBox="0 0 64 64" class="v2-ring-svg">
+          <defs><linearGradient id="v2BatGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
+          <circle cx="32" cy="32" r="26" class="v2-ring-bg"/>
+          <circle cx="32" cy="32" r="26" class="v2-ring-fg" stroke="url(#v2BatGrad)" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}"/>
+        </svg>
+        <div class="v2-ring-txt"><b>${t.batteryPct >= 0 ? bat + '%' : '--'}</b><small>${t.charging ? 'CHG' : 'BAT'}</small></div>
       </div>
     </div>`;
   }
@@ -344,13 +356,30 @@ export async function renderMobileWidget(type, card, body, tag, wCfg) {
     const s = state.sensors || {}, a = state.audio || {};
     tag.textContent = `Vol ${a.mediaVol ?? 0}%`;
     body.innerHTML = `
-      <div class="qc-row">
-        <button class="btn sm ${s.torchOn ? 'primary' : ''}" data-qc="torch" ${!s.hasTorch ? 'disabled' : ''}>${ico('flashlight', 13)} ${!s.hasTorch ? 'No Torch' : (s.torchOn ? 'Torch ON' : 'Torch')}</button>
-        <button class="btn sm ${a.mediaMuted ? 'danger' : ''}" data-qc="mute">${ico(a.mediaMuted ? 'volume-x' : 'volume-2', 13)} ${a.mediaMuted ? 'Muted' : 'Mute'}</button>
-        <button class="btn sm" data-qc="beep">${ico('bell', 13)} Beep</button>
+      <div class="v2-qc-grid">
+        <button type="button" class="v2-qc-tile" data-qc="voice">
+          <span class="v2-qc-ico">${ico('mic', 18)}</span>
+          <span>Voice</span>
+        </button>
+        <button type="button" class="v2-qc-tile ${s.torchOn ? 'on' : ''}" data-qc="torch" ${!s.hasTorch ? 'disabled' : ''}>
+          <span class="v2-qc-ico">${ico('flashlight', 18)}</span>
+          <span>${!s.hasTorch ? 'No Torch' : (s.torchOn ? 'Torch ON' : 'Torch')}</span>
+        </button>
+        <button type="button" class="v2-qc-tile ${a.mediaMuted ? 'danger' : ''}" data-qc="mute">
+          <span class="v2-qc-ico">${ico(a.mediaMuted ? 'volume-x' : 'volume-2', 18)}</span>
+          <span>${a.mediaMuted ? 'Muted' : 'Mute'}</span>
+        </button>
+        <button type="button" class="v2-qc-tile" data-qc="beep">
+          <span class="v2-qc-ico">${ico('bell', 18)}</span>
+          <span>Ping</span>
+        </button>
       </div>
-      <input type="range" min="0" max="100" value="${a.mediaVol ?? 50}" class="vol-range" data-qc="vol">
+      <div class="v2-qc-slider">
+        ${ico('volume-2', 14)}
+        <input type="range" min="0" max="100" value="${a.mediaVol ?? 50}" class="vol-range" data-qc="vol">
+      </div>
     `;
+    body.querySelector('[data-qc="voice"]').onclick = () => { haptic(22); document.getElementById('btnVoice')?.click(); };
     body.querySelector('[data-qc="torch"]').onclick = () => { haptic(20); fetch('/api/hw/torch', { method: 'POST', body: '{}' }); };
     body.querySelector('[data-qc="mute"]').onclick = () => { haptic(20); fetch('/api/hw/mute', { method: 'POST' }); };
     body.querySelector('[data-qc="beep"]').onclick = () => { haptic(30); fetch('/api/hw/beep', { method: 'POST' }); };
