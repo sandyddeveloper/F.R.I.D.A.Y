@@ -64,9 +64,15 @@ export function renderPcMusicPlayerWidget(body) {
     ? `<img class="ms-art-img" data-ms-art="1" src="/api/laptop/smtc-art?t=${artTs}" alt="Album Art">`
     : vinylFallbackHtml;
 
-  body.innerHTML = `<div class="ms-player">
+  const waveHeights = [28,45,62,40,78,92,55,70,88,98,64,48,82,95,72,50,68,85,60,42,74,90,56,44,66,80,52,38,60,72,46,35,54,42,32,48,36,26];
+  const waveBarsHtml = waveHeights.map((h, i) => {
+    const barPct = ((i + 1) / waveHeights.length) * 100;
+    return `<i class="${barPct <= pct ? 'lit' : ''}" style="height:${h}%"></i>`;
+  }).join('');
+
+  body.innerHTML = `<div class="ms-player v2-ms-player">
     <div class="ms-head">
-      <div class="ms-art-wrap ${smtc.playing ? 'playing' : ''}">${artInner}</div>
+      <div class="ms-art-wrap v2-art-glow ${smtc.playing ? 'playing' : ''}">${artInner}</div>
       <div class="ms-meta">
         <div class="ms-source-row">
           <span class="ms-source">${esc(srcName)}</span>
@@ -77,7 +83,10 @@ export function renderPcMusicPlayerWidget(body) {
       </div>
     </div>
     <div class="ms-prog-wrap">
-      <input type="range" class="ms-seek" data-ms-seek="1" min="0" max="${Math.max(1, Math.round(dur))}" value="${Math.round(pos)}" ${smtc.active && dur > 1 ? '' : 'disabled'} style="--p:${pct.toFixed(1)}%">
+      <div class="v2-wave-wrap">
+        <div class="v2-wave-bars" data-ms-wave="1">${waveBarsHtml}</div>
+        <input type="range" class="ms-seek v2-wave-range" data-ms-seek="1" min="0" max="${Math.max(1, Math.round(dur))}" value="${Math.round(pos)}" ${smtc.active && dur > 1 ? '' : 'disabled'} style="--p:${pct.toFixed(1)}%">
+      </div>
       <div class="ms-times">
         <span data-ms-pos="1">${smtc.active ? fmtTrackTime(pos) : '0:00'}</span>
         <span data-ms-dur="1">${dur > 0 ? fmtTrackTime(dur) : (smtc.active ? 'LIVE' : '0:00')}</span>
@@ -85,14 +94,14 @@ export function renderPcMusicPlayerWidget(body) {
     </div>
     <div class="ms-foot">
       <div class="ms-transport">
-        <button type="button" class="ms-nav-btn" data-ms-act="media_prev" aria-label="Previous">${ico('skip-back', 18)}</button>
-        <button type="button" class="ms-hero-play" data-ms-act="media_play" aria-label="Play or Pause">${ico(smtc.playing ? 'pause' : 'play', 20)}</button>
-        <button type="button" class="ms-nav-btn" data-ms-act="media_next" aria-label="Next">${ico('skip-forward', 18)}</button>
+        <button type="button" class="ms-nav-btn" data-ms-act="media_prev" aria-label="Previous">${ico('skip-back', 17)}</button>
+        <button type="button" class="ms-hero-play" data-ms-act="media_play" aria-label="Play or Pause">${ico(smtc.playing ? 'pause' : 'play', 18)}</button>
+        <button type="button" class="ms-nav-btn" data-ms-act="media_next" aria-label="Next">${ico('skip-forward', 17)}</button>
       </div>
-      <div class="ms-vol-wrap">
-        <button type="button" class="ms-vol-btn ${muted ? 'muted' : ''}" data-ms-mute="1" aria-label="Mute">${ico(muted ? 'volume-x' : 'volume-2', 16)}</button>
+      <div class="ms-vol-wrap v2-vol-pill">
+        <button type="button" class="ms-vol-btn ${muted ? 'muted' : ''}" data-ms-mute="1" aria-label="Mute">${ico(muted ? 'volume-x' : 'volume-2', 15)}</button>
         <input type="range" class="ms-vol-range" data-ms-vol="1" min="0" max="100" value="${vol}" ${hasVol ? '' : 'disabled'} style="--vp:${vol}%">
-        <span class="ms-vol-num" data-ms-vol-lbl="1">${hasVol ? vol : '--'}</span>
+        <span class="ms-vol-num" data-ms-vol-lbl="1">${hasVol ? vol + '%' : '--'}</span>
       </div>
     </div>
   </div>`;
@@ -107,11 +116,17 @@ export function renderPcMusicPlayerWidget(body) {
 
   const seekEl = body.querySelector('[data-ms-seek]');
   const posEl = body.querySelector('[data-ms-pos]');
+  const waveEl = body.querySelector('[data-ms-wave]');
   seekEl.oninput = (e) => {
     store.musicSeekDragUntil = Date.now() + 2000;
     const v = Number(e.target.value);
     const maxV = Math.max(1, Number(seekEl.max || 1));
-    seekEl.style.setProperty('--p', `${Math.min(100, (v / maxV) * 100).toFixed(1)}%`);
+    const curPct = Math.min(100, (v / maxV) * 100);
+    seekEl.style.setProperty('--p', `${curPct.toFixed(1)}%`);
+    if (waveEl) {
+      const bars = waveEl.querySelectorAll('i');
+      bars.forEach((b, idx) => b.classList.toggle('lit', ((idx + 1) / bars.length) * 100 <= curPct));
+    }
     if (posEl) posEl.textContent = fmtTrackTime(v);
   };
   seekEl.onchange = (e) => {
@@ -126,7 +141,7 @@ export function renderPcMusicPlayerWidget(body) {
   vr.oninput = (e) => {
     store.volDragLockUntil = Date.now() + 1800;
     vr.style.setProperty('--vp', `${e.target.value}%`);
-    vLbl.textContent = String(e.target.value);
+    vLbl.textContent = String(e.target.value) + '%';
   };
   vr.onchange = (e) => {
     store.volDragLockUntil = Date.now() + 1200;

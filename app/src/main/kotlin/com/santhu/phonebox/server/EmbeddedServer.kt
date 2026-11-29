@@ -1393,6 +1393,65 @@ class EmbeddedServer(
                     respondJson(call, JSONObject().put("ok", ok))
                 }
 
+                // --- F.R.I.D.A.Y. Call-Agent Briefing APIs ---
+                get("/api/briefing/context") {
+                    if (!checkAuth(call)) return@get
+                    val ctx = JSONObject().apply {
+                        put("telemetry", DeviceTelemetry.collect(context, port, startedAt))
+                        put("settings", db.getSettings())
+                        put("phoneNotifications", PhoneNotificationService.getActiveNotifications(context))
+                        put("notifications", db.getNotifications(25))
+                        put("checklists", db.getChecklists())
+                        put("notes", db.getNotes())
+                        put("feeds", db.getFeeds())
+                    }
+                    respondJson(call, ctx)
+                }
+
+                post("/api/briefing/call") {
+                    if (!checkAuth(call)) return@post
+                    val obj = JSONObject(call.receiveText())
+                    val payload = JSONObject().apply {
+                        put("caller", obj.optString("caller", "F.R.I.D.A.Y. Briefing"))
+                        put("title", obj.optString("title", "Daily Executive Briefing"))
+                        put("script", obj.optString("script", ""))
+                        put("lang", obj.optString("lang", "english"))
+                        put("replyUrl", obj.optString("replyUrl", "http://127.0.0.1:8788/reply"))
+                        put("ring", obj.optBoolean("ring", true))
+                        put("ts", System.currentTimeMillis())
+                    }
+                    notifyChange("briefing_call", payload.toString())
+                    ServerService.triggerIncomingBriefingCall(context, payload)
+                    respondJson(call, JSONObject().put("ok", true))
+                }
+
+                post("/api/briefing/reply") {
+                    if (!checkAuth(call)) return@post
+                    val obj = JSONObject(call.receiveText())
+                    val question = obj.optString("question", "").trim()
+                    val replyUrl = obj.optString("replyUrl", "http://127.0.0.1:8788/reply")
+                    if (question.isBlank()) {
+                        respondJson(call, JSONObject().put("ok", false).put("error", "Empty question"))
+                        return@post
+                    }
+                    val respText = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val conn = (java.net.URL(replyUrl).openConnection() as java.net.HttpURLConnection).apply {
+                                requestMethod = "POST"
+                                doOutput = true
+                                connectTimeout = 4000
+                                readTimeout = 90000
+                                setRequestProperty("Content-Type", "application/json")
+                            }
+                            conn.outputStream.use { it.write(JSONObject().put("question", question).toString().toByteArray(Charsets.UTF_8)) }
+                            val code = conn.responseCode
+                            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                            stream?.bufferedReader()?.readText() ?: """{"ok":false}"""
+                        }.getOrElse { """{"ok":false,"error":"${it.message}"}""" }
+                    }
+                    call.respondText(respText, ContentType.Application.Json)
+                }
+
                 // --- Accessibility App Remote Control & Macros ---
                 post("/api/a11y/global") {
                     if (!checkAuth(call)) return@post

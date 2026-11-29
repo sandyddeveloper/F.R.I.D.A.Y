@@ -5,6 +5,8 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -14,6 +16,8 @@ import android.os.VibratorManager
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -56,6 +60,9 @@ class MainActivity : ComponentActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var pendingVoiceAfterPerm = false
     private var pendingCameraAfterPerm = false
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var briefingRingtone: Ringtone? = null
 
     private val requestPerms = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -154,6 +161,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    dispatchPendingBriefingCall()
+                }
                 override fun onReceivedError(
                     view: WebView,
                     request: WebResourceRequest,
@@ -189,6 +200,17 @@ class MainActivity : ComponentActivity() {
         ShareReceiverHelper.handle(this, intent, lifecycleScope) { msg ->
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
+        dispatchPendingBriefingCall()
+    }
+
+    private fun dispatchPendingBriefingCall() {
+        val raw = intent?.getStringExtra("briefing_call")
+            ?: ServerService.pendingBriefingCall?.toString()
+            ?: return
+        intent?.removeExtra("briefing_call")
+        runOnUiThread {
+            webView.evaluateJavascript("window.fridayIncomingCall && window.fridayIncomingCall($raw);", null)
+        }
     }
 
     override fun onResume() {
@@ -200,6 +222,9 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         ServerService.onSettingsUpdated = null
         ServerService.onCameraPermissionRequired = null
+        runCatching { briefingRingtone?.stop() }
+        runCatching { tts?.stop(); tts?.shutdown() }
+        tts = null
         runCatching { speechRecognizer?.destroy() }
         speechRecognizer = null
         webView.destroy()
@@ -252,7 +277,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun startSpeechListening() {
+    private fun localeForLang(lang: String?): Locale {
+        return when (lang?.lowercase(Locale.ROOT)) {
+            "tamil", "ta" -> Locale("ta", "IN")
+            "tanglish", "en-in" -> Locale("en", "IN")
+            else -> Locale("en", "IN")
+        }
+    }
+
+    private fun startSpeechListening(lang: String? = null) {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             evalVoiceJs("error", "Speech recognition not available on this device")
             return
@@ -277,9 +310,12 @@ class MainActivity : ComponentActivity() {
             }
             override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
         })
+        val recLocale = localeForLang(lang)
+        val langTag = if (lang?.lowercase(Locale.ROOT) == "tamil") "ta-IN" else "en-IN"
         val intent = android.content.Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langTag)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
         }
@@ -340,12 +376,17 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun startVoiceCommand() {
+            startVoiceCommandLang("english")
+        }
+
+        @JavascriptInterface
+        fun startVoiceCommandLang(lang: String) {
             val hasPerm = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
             if (!hasPerm) {
                 pendingVoiceAfterPerm = true
                 requestPerms.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
             } else {
-                runOnUiThread { startSpeechListening() }
+                runOnUiThread { startSpeechListening(lang) }
             }
         }
 
@@ -357,6 +398,90 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun requestCameraPermission() {
             this@MainActivity.requestCameraPermission()
+        }
+
+        @JavascriptInterface
+        fun startBriefingRing() {
+            runOnUiThread {
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                runCatching {
+                    briefingRingtone?.stop()
+                    val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    briefingRingtone = RingtoneManager.getRingtone(this@MainActivity, uri)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        briefingRingtone?.isLooping = true
+                    }
+                    briefingRingtone?.play()
+                }
+                vibrate(400)
+            }
+        }
+
+        @JavascriptInterface
+        fun stopBriefingRing() {
+            runOnUiThread {
+                runCatching { briefingRingtone?.stop() }
+                ServerService.cancelBriefingNotification(this@MainActivity)
+            }
+        }
+
+        @JavascriptInterface
+        fun speakBriefing(text: String) {
+            speakBriefingLang(text, "english")
+        }
+
+        @JavascriptInterface
+        fun speakBriefingLang(text: String, lang: String) {
+            stopBriefingRing()
+            val clean = text.trim()
+            if (clean.isEmpty()) return
+            val targetLocale = localeForLang(lang)
+            runOnUiThread {
+                val speakNow = {
+                    tts?.language = targetLocale
+                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {}
+                        override fun onDone(utteranceId: String?) {
+                            runOnUiThread {
+                                webView.evaluateJavascript("window.fridayOnTtsDone && window.fridayOnTtsDone();", null)
+                            }
+                        }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {}
+                    })
+                    tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "friday_briefing")
+                }
+                if (tts == null) {
+                    tts = TextToSpeech(this@MainActivity) { status ->
+                        ttsReady = (status == TextToSpeech.SUCCESS)
+                        if (ttsReady) {
+                            tts?.language = targetLocale
+                            speakNow()
+                        }
+                    }
+                } else if (ttsReady) {
+                    speakNow()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun stopBriefingSpeak() {
+            runOnUiThread {
+                runCatching { tts?.stop() }
+            }
+        }
+
+        @JavascriptInterface
+        fun setCallPortraitLock(locked: Boolean) {
+            runOnUiThread {
+                requestedOrientation = if (locked) {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                } else {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+            }
         }
     }
 }

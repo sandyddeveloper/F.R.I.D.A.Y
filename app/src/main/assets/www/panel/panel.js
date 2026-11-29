@@ -196,7 +196,7 @@ function renderWidgets() {
   const s = store.state;
   if (!s) return;
   const t = s.telemetry || {};
-  ipBadge.textContent = t.wifiConnected && t.ip ? `${t.ip}:${t.port}` : `127.0.0.1:${t.port || 8765}`;
+  if (ipBadge) ipBadge.textContent = t.wifiConnected && t.ip ? `${t.ip}:${t.port}` : `127.0.0.1:${t.port || 8765}`;
 
   const paired = Array.isArray(s.pairedDevices) ? s.pairedDevices : [];
   if (pairBadge) {
@@ -349,6 +349,10 @@ function connectStream() {
     store.state.smtcArt = meta;
     document.querySelectorAll('[data-wtype="pc_music_player"] .card-body').forEach(b => renderPcMusicPlayerWidget(b));
   });
+  es.addEventListener('briefing_call', (ev) => {
+    const data = JSON.parse(ev.data);
+    openBriefingCallModal(data);
+  });
   es.onerror = () => { connDot.classList.remove('on'); es.close(); setTimeout(connectStream, 2000); };
 }
 
@@ -373,15 +377,165 @@ if (btnVoice) {
 }
 
 window.fridayOnVoiceTranscript = (type, text) => {
-  if (type === 'ready') { showToast('Listening\u2026', 'Speak a command'); return; }
-  if (type === 'error') { voiceActive = false; btnVoice?.classList.remove('voice-on'); showToast('Voice Error', text); return; }
-  if (type === 'partial') { return; } // silently update — no toast for partial
+  if (type === 'ready') {
+    if (!activeBriefingCall) showToast('Listening\u2026', 'Speak a command');
+    return;
+  }
+  if (type === 'error') {
+    voiceActive = false;
+    btnVoice?.classList.remove('voice-on');
+    if (activeBriefingCall && briefingReplyPending) {
+      briefingReplyPending = false;
+      // On silence/no-match (error 6 or 7) during an active call, silently keep listening hands-free
+      if (/6|7/.test(String(text))) {
+        setTimeout(() => {
+          if (activeBriefingCall && !briefingReplyPending) {
+            briefingReplyPending = true;
+            const lang = activeBriefingCall?.lang || 'english';
+            if (window.PhoneBoxNative?.startVoiceCommandLang) window.PhoneBoxNative.startVoiceCommandLang(lang);
+            else window.PhoneBoxNative?.startVoiceCommand();
+          }
+        }, 450);
+        return;
+      }
+      const st = document.getElementById('briefingStatus');
+      if (st) st.textContent = 'Connected · Tap Reply or speak';
+      return;
+    }
+    showToast('Voice Error', text);
+    return;
+  }
+  if (type === 'partial') { return; }
   if (type === 'result') {
     voiceActive = false;
     btnVoice?.classList.remove('voice-on');
+    if (briefingReplyPending) {
+      briefingReplyPending = false;
+      sendBriefingReply(text);
+      return;
+    }
     runFridayVoiceCommand(text.toLowerCase().trim());
   }
 };
+
+// --- Incoming Briefing Call Engine ---
+let activeBriefingCall = null;
+let briefingReplyPending = false;
+let pendingEndCall = false;
+let callTimerHandle = null;
+let callSec = 0;
+window.fridayIncomingCall = (data) => openBriefingCallModal(data);
+
+function stopCallTimer() {
+  if (callTimerHandle) { clearInterval(callTimerHandle); callTimerHandle = null; }
+  callSec = 0;
+}
+
+function openBriefingCallModal(data) {
+  const modal = document.getElementById('briefingCallModal');
+  if (!modal) return;
+  activeBriefingCall = data;
+  briefingReplyPending = false;
+  stopCallTimer();
+  document.getElementById('briefingCaller').textContent = data.caller || 'F.R.I.D.A.Y.';
+  document.getElementById('briefingStatus').textContent = data.title || 'Incoming Briefing Call…';
+  document.getElementById('briefingDeclineLbl').textContent = 'Decline';
+  const scriptBox = document.getElementById('briefingScriptBox');
+  scriptBox.hidden = true;
+  scriptBox.textContent = data.script || '';
+  document.getElementById('briefingAnswerBtn').hidden = false;
+  document.getElementById('briefingReplyBtn').hidden = true;
+  modal.hidden = false;
+  window.PhoneBoxNative?.setCallPortraitLock(true);
+  if (data.ring !== false) window.PhoneBoxNative?.startBriefingRing();
+
+  document.getElementById('briefingDeclineBtn').onclick = () => {
+    stopCallTimer();
+    window.PhoneBoxNative?.stopBriefingRing();
+    window.PhoneBoxNative?.stopBriefingSpeak();
+    window.PhoneBoxNative?.setCallPortraitLock(false);
+    briefingReplyPending = false;
+    activeBriefingCall = null;
+    modal.hidden = true;
+  };
+
+  document.getElementById('briefingAnswerBtn').onclick = () => {
+    haptic(25);
+    window.PhoneBoxNative?.stopBriefingRing();
+    document.getElementById('briefingAnswerBtn').hidden = true;
+    document.getElementById('briefingReplyBtn').hidden = false;
+    document.getElementById('briefingDeclineLbl').textContent = 'End';
+    callSec = 0;
+    document.getElementById('briefingStatus').textContent = '00:00 · Speaking…';
+    callTimerHandle = setInterval(() => {
+      callSec++;
+      const mm = String(Math.floor(callSec / 60)).padStart(2, '0');
+      const ss = String(callSec % 60).padStart(2, '0');
+      const st = document.getElementById('briefingStatus');
+      if (st && !briefingReplyPending) st.textContent = `${mm}:${ss} · Connected`;
+    }, 1000);
+    scriptBox.hidden = false;
+    const callLang = data.lang || 'english';
+    if (window.PhoneBoxNative?.speakBriefingLang) window.PhoneBoxNative.speakBriefingLang(data.script || 'All systems nominal, Boss.', callLang);
+    else window.PhoneBoxNative?.speakBriefing(data.script || 'All systems nominal, Boss.');
+  };
+
+  document.getElementById('briefingReplyBtn').onclick = () => {
+    haptic(20);
+    window.PhoneBoxNative?.stopBriefingSpeak();
+    briefingReplyPending = true;
+    document.getElementById('briefingStatus').textContent = 'Listening for your reply…';
+    const lang = activeBriefingCall?.lang || 'english';
+    if (window.PhoneBoxNative?.startVoiceCommandLang) window.PhoneBoxNative.startVoiceCommandLang(lang);
+    else window.PhoneBoxNative?.startVoiceCommand();
+  };
+}
+
+window.fridayOnTtsDone = () => {
+  if (!activeBriefingCall) return;
+  if (pendingEndCall) {
+    pendingEndCall = false;
+    stopCallTimer();
+    activeBriefingCall = null;
+    window.PhoneBoxNative?.setCallPortraitLock(false);
+    const modal = document.getElementById('briefingCallModal');
+    if (modal) modal.hidden = true;
+    return;
+  }
+  const st = document.getElementById('briefingStatus');
+  if (st) st.textContent = 'Listening… (say "End call" to hang up)';
+  setTimeout(() => {
+    if (!activeBriefingCall || briefingReplyPending) return;
+    briefingReplyPending = true;
+    const lang = activeBriefingCall?.lang || 'english';
+    if (window.PhoneBoxNative?.startVoiceCommandLang) window.PhoneBoxNative.startVoiceCommandLang(lang);
+    else window.PhoneBoxNative?.startVoiceCommand();
+  }, 350);
+};
+
+async function sendBriefingReply(question) {
+  const st = document.getElementById('briefingStatus');
+  const scriptBox = document.getElementById('briefingScriptBox');
+  if (st) st.textContent = 'Thinking…';
+  try {
+    const res = await fetch('/api/briefing/reply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, replyUrl: activeBriefingCall?.replyUrl || 'http://127.0.0.1:8788/reply' })
+    });
+    const j = await res.json();
+    const reply = j.reply || j.error || 'No response from Ollama agent.';
+    pendingEndCall = Boolean(j.endCall);
+    if (j.lang && activeBriefingCall) activeBriefingCall.lang = j.lang;
+    if (scriptBox) { scriptBox.hidden = false; scriptBox.textContent = reply; }
+    if (st) st.textContent = 'Connected · Speaking…';
+    const lang = activeBriefingCall?.lang || 'english';
+    if (window.PhoneBoxNative?.speakBriefingLang) window.PhoneBoxNative.speakBriefingLang(reply, lang);
+    else window.PhoneBoxNative?.speakBriefing(reply);
+  } catch (e) {
+    if (st) st.textContent = 'Agent unreachable · Tap Reply';
+  }
+}
 
 function runFridayVoiceCommand(cmd) {
   if (!cmd) return;

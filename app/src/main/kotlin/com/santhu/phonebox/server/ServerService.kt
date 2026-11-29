@@ -399,7 +399,7 @@ class ServerService : Service() {
             val intent = Intent("com.termux.RUN_COMMAND").apply {
                 component = ComponentName("com.termux", "com.termux.app.RunCommandService")
                 putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
-                putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", "termux-wake-lock; pgrep -x sshd >/dev/null || sshd"))
+                putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", "termux-wake-lock; pgrep -x sshd >/dev/null || sshd; if command -v ollama >/dev/null 2>&1; then pgrep -x ollama >/dev/null || nohup ollama serve >/dev/null 2>&1 & fi; if [ -f ~/mobile-agent/friday_call_agent.py ]; then pgrep -f friday_call_agent.py >/dev/null || (cd ~/mobile-agent && nohup python3 friday_call_agent.py > agent.log 2>&1 &); fi"))
                 putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
                 putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
             }
@@ -414,6 +414,53 @@ class ServerService : Service() {
             }
             AppLog.add(if (started) "ok" else "error", "ssh", "Auto-ensure Termux sshd via RUN_COMMAND -> $started")
             return started
+        }
+
+        @Volatile var pendingBriefingCall: JSONObject? = null
+        private const val BRIEFING_NOTIF_ID = 9002
+
+        fun triggerIncomingBriefingCall(context: Context, payload: JSONObject) {
+            pendingBriefingCall = payload
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val chId = "friday_briefing_call_v2"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val ch = android.app.NotificationChannel(chId, "F.R.I.D.A.Y. Briefing Calls", NotificationManager.IMPORTANCE_HIGH).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                }
+                nm.createNotificationChannel(ch)
+            }
+            val launchIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                putExtra("briefing_call", payload.toString())
+            }
+            val pi = PendingIntent.getActivity(
+                context, BRIEFING_NOTIF_ID, launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val caller = payload.optString("caller", "F.R.I.D.A.Y.")
+            val title = payload.optString("title", "Incoming Briefing Call")
+            val notif = NotificationCompat.Builder(context, chId)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(caller)
+                .setContentText(title)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setFullScreenIntent(pi, true)
+                .setContentIntent(pi)
+                .setOngoing(true)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(BRIEFING_NOTIF_ID, notif)
+            runCatching { context.startActivity(launchIntent) }
+        }
+
+        fun cancelBriefingNotification(context: Context) {
+            pendingBriefingCall = null
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.cancel(BRIEFING_NOTIF_ID)
         }
     }
 }
