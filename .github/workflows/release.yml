@@ -23,7 +23,7 @@ jobs:
       - run: |
           node --check friday-lap/bin/friday.js
           npm pack ./friday-lap
-          mv friday-lap-*.tgz friday-lap.tgz
+          mv friday-*.tgz friday-lap.tgz
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
