@@ -3,86 +3,322 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>F.R.I.D.A.Y. — Local-First Personal AI OS</title>
-  <style>
-    :root {
-      --bg: #111111;
-      --lime: #d4ff33;
-      --violet: #b366ff;
-      --glass: rgba(30, 32, 43, 0.72);
-      --border: rgba(255, 255, 255, 0.16);
-      --text: #ffffff;
-      --muted: #a1a1aa;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-      background: radial-gradient(circle at 88% 12%, rgba(179,102,255,0.22), transparent 45%),
-                  radial-gradient(circle at 12% 90%, rgba(212,255,51,0.14), transparent 45%),
-                  var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 32px 20px 64px;
-    }
-    .wrap { max-width: 980px; margin: 0 auto; }
-    .badge {
-      display: inline-block; background: var(--violet); color: #111;
-      font-weight: 800; font-size: 12px; letter-spacing: 0.08em;
-      padding: 6px 14px; border-radius: 999px; margin-bottom: 18px;
-    }
-    h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; margin-bottom: 16px; }
-    h1 span { color: var(--lime); }
-    .lead { color: var(--muted); font-size: 1.08rem; max-width: 640px; line-height: 1.6; margin-bottom: 28px; }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 44px; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 14px 24px; border-radius: 999px; font-weight: 800;
-      text-decoration: none; font-size: 14px; transition: transform .15s;
-    }
-    .btn:hover { transform: translateY(-2px); }
-    .btn-lime { background: var(--lime); color: #111; }
-    .btn-glass { background: var(--glass); color: var(--text); border: 1px solid var(--border); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--glass); border: 1px solid var(--border);
-      border-radius: 24px; padding: 24px; backdrop-filter: blur(12px);
-    }
-    .card h3 { color: var(--lime); font-size: 1.1rem; margin-bottom: 8px; }
-    .card p { color: var(--muted); font-size: 0.94rem; line-height: 1.55; }
-    footer { margin-top: 48px; color: var(--muted); font-size: 13px; text-align: center; }
-    footer a { color: var(--lime); text-decoration: none; }
-  </style>
+  <meta name="description" content="Run a private personal AI server on Android with local models, SQLite memory, and 6-digit laptop control." />
+  <title>F.R.I.D.A.Y.: Local-First Personal AI OS</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="wrap">
-    <div class="badge">LOCAL-FIRST AUTONOMOUS AI OS</div>
-    <h1><span>F.R.I.D.A.Y.</span> Server + Friday OS</h1>
-    <p class="lead">
-      Turn your Android phone into a local-first personal AI server powered by FastAPI, Ollama, and SQLite FTS5 —
-      paired seamlessly with Friday OS, Bento Dashboard, 7 Specialized Agents, and 6-digit Laptop Control.
-    </p>
-    <div class="cta-row">
-      <a class="btn btn-lime" href="https://github.com/sandyddeveloper/F.R.I.D.A.Y/releases/latest">Download Latest APKs</a>
-      <a class="btn btn-glass" href="https://github.com/sandyddeveloper/F.R.I.D.A.Y">View Source on GitHub</a>
-    </div>
-    <div class="grid">
-      <div class="card">
-        <h3>F.R.I.D.A.Y. Server (app/)</h3>
-        <p>Ktor native Android host + FastAPI AI Gateway + local Ollama LLM + SQLite FTS5 memory, workflows, approvals &amp; telemetry.</p>
+  <div class="desk">
+    <header class="nav">
+      <div class="wrap nav__inner">
+        <a class="brand" href="#top">F.R.I.D.A.Y.</a>
+        <div class="nav__right">
+          <ul class="nav__links">
+            <li><a href="#preview">How it runs</a></li>
+            <li><a href="#platforms">Platforms</a></li>
+          </ul>
+          <a class="btn btn--quiet btn--sm" href="https://github.com/sandyddeveloper/F.R.I.D.A.Y/releases/latest">Download APKs</a>
+        </div>
       </div>
-      <div class="card">
-        <h3>Friday OS (friday-os/)</h3>
-        <p>Glassy Neo-Brutalist client with AI Hub (Voice + Chat), 7 Agents, Bento Dashboard, Settings Config, To-Do Alarms &amp; Roaming Spider-Man Pet.</p>
+    </header>
+
+    <section id="top" class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero__grid">
+        <div>
+          <h1 id="hero-title" class="hero__title">Never rent a cloud assistant again.</h1>
+          <p class="hero__lead">Run local models, seven autonomous agents, and laptop control without cloud APIs.</p>
+          <div class="hero__actions">
+            <a class="btn btn--ink" href="https://github.com/sandyddeveloper/F.R.I.D.A.Y/releases/latest">Download APKs</a>
+            <a class="btn btn--quiet" href="#preview">See how it runs</a>
+          </div>
+          <p class="hero__note">Free and open-source on Android 10+ and desktop.</p>
+        </div>
+
+        <div class="stationery" aria-label="F.R.I.D.A.Y. local run summary">
+          <div class="stock sheet">
+            <div class="sheet__head">
+              <div>
+                <p class="sheet__brand">F.R.I.D.A.Y. Server</p>
+                <p class="sheet__hint">Host node on LAN</p>
+              </div>
+              <span class="sheet__mark" aria-hidden="true">F</span>
+            </div>
+            <p class="sheet__id">Cycle <span class="fig">0042</span></p>
+            <ul class="sheet__rows">
+              <li><span>Life Agent reminders</span><span class="fig">3 due</span></li>
+              <li><span>Developer PR check</span><span class="fig">2 open</span></li>
+              <li><span>Finance voice ledger</span><span class="fig">₹250.00</span></li>
+            </ul>
+            <div class="sheet__foot-row">
+              <span class="sheet__hint">Authenticated via Ktor</span>
+              <span class="stamp">Active</span>
+            </div>
+          </div>
+
+          <div class="stock envelope">
+            <span class="envelope__tag">Laptop key <span class="fig">682422</span></span>
+            <p class="envelope__code">Friday OS paired</p>
+            <p class="envelope__sub">Run <code>npx friday</code> to bridge VS Code and terminal</p>
+          </div>
+
+          <div class="stock reply-card">
+            <p class="reply-card__quote">“Logged ₹250 lunch to Food. Morning workout set for 07:00.”</p>
+            <p class="reply-card__from">Friday OS client</p>
+          </div>
+        </div>
       </div>
-      <div class="card">
-        <h3>Lap Controller (friday-lap/)</h3>
-        <p>Run <code>friday</code> on any laptop to get a 6-digit pairing key — control Terminal, Antigravity, VS Code, Chrome &amp; Files from your phone.</p>
-      </div>
-    </div>
-    <footer>
-      Developed by <strong>Santhoshraj</strong> &bull;
-      <a href="https://github.com/sandyddeveloper/F.R.I.D.A.Y">github.com/sandyddeveloper/F.R.I.D.A.Y</a>
-    </footer>
+    </section>
   </div>
+
+  <main>
+    <section id="preview" class="band" aria-labelledby="preview-title">
+      <div class="wrap">
+        <div class="receive__head">
+          <div>
+            <h2 id="preview-title" class="section-title">What does Friday OS receive?</h2>
+            <p class="section-lead">Structured local payloads from your phone server, ready for voice, Bento, or approval.</p>
+          </div>
+
+          <div class="groove-wrap">
+            <span class="groove-label" id="groove-lbl">Mode of the payload</span>
+            <div class="groove" role="tablist" aria-labelledby="groove-lbl" data-switch>
+              <button class="groove__btn" role="tab" aria-selected="true" aria-controls="p-briefing" id="t-briefing">Briefing</button>
+              <button class="groove__btn" role="tab" aria-selected="false" aria-controls="p-approval" id="t-approval" tabindex="-1">Approval</button>
+              <button class="groove__btn" role="tab" aria-selected="false" aria-controls="p-laptop" id="t-laptop" tabindex="-1">Laptop</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-panel" role="tabpanel" id="p-briefing" aria-labelledby="t-briefing">
+          <div class="preview-stage">
+            <article class="stock msg-sheet">
+              <h3 class="msg-sheet__title">Morning cycle <span class="fig">0042</span> is ready</h3>
+              <dl class="meta-grid">
+                <dt>From</dt><dd>F.R.I.D.A.Y. Server</dd>
+                <dt>To</dt><dd>Friday OS on Personal Phone</dd>
+                <dt>Sync</dt><dd class="fig">Today, 08:00 IST</dd>
+              </dl>
+              <p class="msg-sheet__body">Good morning. Two tasks need attention today, one GitHub PR review arrived, and your Bento expense ledger is up to date.</p>
+              <a class="btn btn--ink btn--sm" href="#platforms">View requirements</a>
+            </article>
+
+            <aside class="stock record-sheet">
+              <div class="record-sheet__head">
+                <h3 class="record-sheet__title">Briefing <span class="fig">0042</span></h3>
+                <span class="pill-outline">Local</span>
+              </div>
+              <ul class="kv-rows">
+                <li><span class="kv-rows__k">Gateway</span><span class="kv-rows__v fig">:8765</span></li>
+                <li><span class="kv-rows__k">Memory index</span><span class="kv-rows__v">SQLite FTS5</span></li>
+                <li><span class="kv-rows__k">Pending tasks</span><span class="kv-rows__v fig">2</span></li>
+                <li><span class="kv-rows__k">Today expenses</span><span class="kv-rows__v fig">₹250.00</span></li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+
+        <div class="preview-panel" role="tabpanel" id="p-approval" aria-labelledby="t-approval" hidden>
+          <div class="preview-stage">
+            <article class="stock msg-sheet">
+              <h3 class="msg-sheet__title">L2 action waiting for your consent</h3>
+              <dl class="meta-grid">
+                <dt>From</dt><dd>Policy Engine</dd>
+                <dt>Agent</dt><dd>Developer Agent</dd>
+                <dt>Tier</dt><dd class="fig">L2 External</dd>
+              </dl>
+              <p class="msg-sheet__body">A structured workflow wants to post a daily status summary. Nothing leaves your phone until you approve it in Friday OS.</p>
+              <a class="btn btn--ink btn--sm" href="#platforms">Inspect tiers</a>
+            </article>
+
+            <aside class="stock record-sheet">
+              <div class="record-sheet__head">
+                <h3 class="record-sheet__title">Policy <span class="fig">L2</span></h3>
+                <span class="pill-outline">Queued</span>
+              </div>
+              <ul class="kv-rows">
+                <li><span class="kv-rows__k">L0 Read</span><span class="kv-rows__v">Automatic</span></li>
+                <li><span class="kv-rows__k">L1 Reversible</span><span class="kv-rows__v">Automatic</span></li>
+                <li><span class="kv-rows__k">L2 External</span><span class="kv-rows__v">Approval queue</span></li>
+                <li><span class="kv-rows__k">L3 High impact</span><span class="kv-rows__v">Explicit consent</span></li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+
+        <div class="preview-panel" role="tabpanel" id="p-laptop" aria-labelledby="t-laptop" hidden>
+          <div class="preview-stage">
+            <article class="stock msg-sheet">
+              <h3 class="msg-sheet__title">Workstation paired with 6-digit key</h3>
+              <dl class="meta-grid">
+                <dt>From</dt><dd>friday-lap CLI</dd>
+                <dt>Key</dt><dd class="fig">682422</dd>
+                <dt>Link</dt><dd class="fig">LAN :9876</dd>
+              </dl>
+              <p class="msg-sheet__body">Open Antigravity, VS Code, Chrome, or run PowerShell and bash commands directly from your phone without typing an IP address.</p>
+              <a class="btn btn--ink btn--sm" href="#platforms">Install CLI</a>
+            </article>
+
+            <aside class="stock record-sheet">
+              <div class="record-sheet__head">
+                <h3 class="record-sheet__title">Bridge <span class="fig">9876</span></h3>
+                <span class="pill-outline">Paired</span>
+              </div>
+              <ul class="kv-rows">
+                <li><span class="kv-rows__k">Discovery</span><span class="kv-rows__v fig">UDP 9877</span></li>
+                <li><span class="kv-rows__k">Launchers</span><span class="kv-rows__v">VS Code, Chrome</span></li>
+                <li><span class="kv-rows__k">Controls</span><span class="kv-rows__v">Terminal, Files</span></li>
+                <li><span class="kv-rows__k">Auth</span><span class="kv-rows__v">Session token</span></li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="platforms" class="band band--alt" aria-labelledby="plat-title">
+      <div class="wrap">
+        <div class="receive__head">
+          <div>
+            <h2 id="plat-title" class="section-title">Three packages, one local system.</h2>
+            <p class="section-lead">Split the always-on server from the phone client and laptop bridge.</p>
+          </div>
+        </div>
+
+        <div class="index-grid">
+          <article class="stock index-card">
+            <h3 class="index-card__title">GravityPro-Server.apk</h3>
+            <p class="index-card__body">Runs on your host phone with Ktor, loopback FastAPI, Ollama local models, SQLite FTS5 memory, and seven agents.</p>
+          </article>
+          <article class="stock index-card">
+            <h3 class="index-card__title">Friday-OS.apk</h3>
+            <p class="index-card__body">Runs on your personal phone with voice and chat, configurable Bento Dashboard, sound alarms, and hero companion.</p>
+          </article>
+          <article class="stock index-card">
+            <h3 class="index-card__title">friday-lap CLI</h3>
+            <p class="index-card__body">Runs on Windows, macOS, or Linux via <code>npx friday</code> for 6-digit pairing and app control.</p>
+          </article>
+        </div>
+
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th scope="col">Component</th>
+              <th scope="col">Port or transport</th>
+              <th scope="col">Requirements</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>F.R.I.D.A.Y. Server</td>
+              <td class="fig">Gateway :8765, engine 127.0.0.1:8000</td>
+              <td>Android 10+</td>
+            </tr>
+            <tr>
+              <td>Friday OS Client</td>
+              <td class="fig">Local network and AlarmManager</td>
+              <td>Android 10+</td>
+            </tr>
+            <tr>
+              <td>Laptop Bridge</td>
+              <td class="fig">Local port :9876, discovery :9877</td>
+              <td>Node.js 18+</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="board" aria-labelledby="board-title">
+      <div class="wrap board__grid">
+        <div>
+          <p class="board__big"><span class="fig">7</span> agents</p>
+          <p id="board-title" class="board__sub">Everything stays on your own Android device and local network, with zero subscription fees and zero external prompts.</p>
+          <ul class="board__list">
+            <li>SQLite FTS5 personal memory and action audit logs</li>
+            <li>Loopback-isolated FastAPI behind Ktor token auth</li>
+            <li>Offline Android To-Do alarms and voice fallback</li>
+            <li>Explicit L2/L3 approval queue before external actions</li>
+          </ul>
+        </div>
+
+        <div class="stock board__card">
+          <h3 class="board__card-title">Ready to run locally?</h3>
+          <p class="board__card-lead">Download both Android APKs from GitHub Releases or inspect the full source code.</p>
+          <div class="hero__actions">
+            <a class="btn btn--ink" href="https://github.com/sandyddeveloper/F.R.I.D.A.Y/releases/latest">Download Latest APKs</a>
+            <a class="btn btn--quiet" href="https://github.com/sandyddeveloper/F.R.I.D.A.Y">View GitHub</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p class="foot__brand">F.R.I.D.A.Y.</p>
+      <div class="foot__cols">
+        <div>
+          <h3 class="foot__head">Releases</h3>
+          <ul class="foot__links">
+            <li><a href="https://github.com/sandyddeveloper/F.R.I.D.A.Y/releases/latest">Latest APKs</a></li>
+            <li><a href="https://github.com/sandyddeveloper/F.R.I.D.A.Y/releases">All versions</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="foot__head">System</h3>
+          <ul class="foot__links">
+            <li><a href="#preview">How it runs</a></li>
+            <li><a href="#platforms">Platforms</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="foot__head">Developer</h3>
+          <ul class="foot__links">
+            <li><a href="https://github.com/sandyddeveloper/F.R.I.D.A.Y">GitHub repository</a></li>
+            <li><a href="https://www.linkedin.com/in/santhoshraj">Santhoshraj on LinkedIn</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot__meta">
+        <span>Built by Santhoshraj</span>
+        <span>Local-first personal AI OS</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-switch]').forEach((root) => {
+      const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('.preview-panel'));
+      const activate = (tab) => {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.tabIndex = on ? 0 : -1;
+        });
+        panels.forEach((p) => {
+          p.hidden = p.id !== tab.getAttribute('aria-controls');
+        });
+      };
+      tabs.forEach((t, idx) => {
+        t.addEventListener('click', () => activate(t));
+        t.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const next = tabs[(idx + 1) % tabs.length];
+            activate(next);
+            next.focus();
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+            activate(prev);
+            prev.focus();
+          }
+        });
+      });
+    });
+  </script>
 </body>
 </html>

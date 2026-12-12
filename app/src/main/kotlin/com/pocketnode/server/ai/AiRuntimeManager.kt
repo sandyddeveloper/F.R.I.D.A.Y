@@ -137,7 +137,7 @@ class AiRuntimeManager {
     if (!isGatewayRunning()) {
       val gwLog = File(logsDir(), "gateway.log")
       val cmd = buildProotCommand(
-        "cd /gateway && python3 -m uvicorn main:app --host 0.0.0.0 --port 8000"
+        "cd /gateway && python3 -m uvicorn main:app --host 127.0.0.1 --port 8000"
       )
       gatewayProc = prootProcessBuilder(cmd)
         .redirectErrorStream(true)

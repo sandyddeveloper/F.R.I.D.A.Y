@@ -12,7 +12,7 @@ from v1_routes import router as v1_router
 app = FastAPI(title="F.I.R.D.A.Y AI Gateway", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://127.0.0.1:8765", "http://localhost:8765"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

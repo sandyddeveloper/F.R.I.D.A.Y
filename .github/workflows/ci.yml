@@ -17,7 +17,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --check friday-lap/bin/friday.js
+      - run: node friday-lap/test.js
 
       - name: Test F.I.R.D.A.Y. FastAPI v1 Backend
         uses: actions/setup-python@v5

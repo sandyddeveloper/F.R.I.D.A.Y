@@ -110,51 +110,20 @@ class TodoToolView(
       bottomMargin = dp(12)
     })
 
-    // Due-Now Alert Banner (Neo-Brutalist Acid-Lime + Violet Stamp)
-    alertCard = LinearLayout(ctx).apply {
-      orientation = LinearLayout.VERTICAL
-      background = FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 22)
-      setPadding(dp(16), dp(14), dp(16), dp(14))
-      visibility = View.GONE
-    }
-    val aTop = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    aTop.addView(TextView(ctx).apply {
-      text = "DUE NOW"; setTextColor(Color.parseColor(FridayOsTheme.BLACK)); textSize = 10f; typeface = Typeface.DEFAULT_BOLD
-      background = TornStickerDrawable(FridayOsTheme.VIOLET, 7f); setPadding(dp(10), dp(4), dp(10), dp(4))
-    })
-    alertTitleTv = TextView(ctx).apply {
-      text = "Task reminder"; setTextColor(Color.parseColor(FridayOsTheme.BLACK)); textSize = 15f; typeface = Typeface.DEFAULT_BOLD
-      setPadding(dp(10), 0, 0, 0)
-    }
-    aTop.addView(alertTitleTv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-    alertCard.addView(aTop)
-    alertSubTv = TextView(ctx).apply {
-      text = "Tap Done or Snooze 10m"; setTextColor(Color.parseColor("#27272A")); textSize = 12f
-      setPadding(0, dp(4), 0, dp(8))
-    }
-    alertCard.addView(alertSubTv)
-    val aBtns = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-    val btnAlertDone = TextView(ctx).apply {
-      text = "Mark Done"; setTextColor(Color.WHITE); textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-      background = FridayOsTheme.pill(ctx, FridayOsTheme.BLACK, 99); setPadding(dp(14), dp(7), dp(14), dp(7))
-      setOnClickListener {
+    val (banner, bTitle, bSub) = TodoRowBuilder.buildAlertBanner(
+      ctx,
+      onDone = {
         TodoAlarmService.stop(ctx)
         if (dueAlertTodoId.isNotEmpty()) patchTodo(dueAlertTodoId, JSONObject().put("done", true))
-      }
-    }
-    val btnAlertSnooze = TextView(ctx).apply {
-      text = "Snooze 10m"; setTextColor(Color.parseColor(FridayOsTheme.BLACK)); textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-      background = FridayOsTheme.pill(ctx, FridayOsTheme.WHITE, 99); setPadding(dp(14), dp(7), dp(14), dp(7))
-      setOnClickListener {
+      },
+      onSnooze = {
         TodoAlarmService.stop(ctx)
         if (dueAlertTodoId.isNotEmpty()) {
           patchTodo(dueAlertTodoId, JSONObject().put("remindAt", System.currentTimeMillis() + 10 * 60_000L))
         }
       }
-    }
-    aBtns.addView(btnAlertDone, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
-    aBtns.addView(btnAlertSnooze, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-    alertCard.addView(aBtns)
+    )
+    alertCard = banner; alertTitleTv = bTitle; alertSubTv = bSub
     root.addView(alertCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
       bottomMargin = dp(10)
     })
@@ -482,106 +451,24 @@ class TodoToolView(
 
     val fmt = SimpleDateFormat("hh:mm a", Locale.getDefault())
     for (t in shown) {
-      val id = t.optString("id")
-      val isDone = t.optBoolean("done", false)
-      val pri = t.optString("priority", "medium")
-      val notes = t.optString("notes", "").trim()
-      val bgHex = when {
-        isDone -> "#1B1B22"
-        pri == "high" -> FridayOsTheme.VIOLET
-        pri == "medium" -> FridayOsTheme.LIME
-        else -> FridayOsTheme.WHITE
-      }
-      val inkHex = if (isDone) "#A1A1AA" else FridayOsTheme.BLACK
-      val subInk = if (isDone) "#71717A" else "#27272A"
-      val stampBg = when {
-        isDone -> "#2E2E38"
-        pri == "high" -> FridayOsTheme.LIME
-        pri == "medium" -> FridayOsTheme.VIOLET
-        else -> FridayOsTheme.LIME
-      }
-
-      val wrap = FrameLayout(ctx).apply { clipChildren = false }
-      val row = LinearLayout(ctx).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        background = FridayOsTheme.pill(ctx, bgHex, 32, if (isDone) "#2E2E38" else null)
-        setPadding(dp(16), dp(16), dp(14), dp(16))
-      }
-
-      // Left 44dp circular check badge (Canvas checkmark, zero text)
-      val checkCircle = FrameLayout(ctx).apply {
-        background = FridayOsTheme.circle(
-          ctx,
-          if (isDone) FridayOsTheme.BLACK else if (pri == "low") FridayOsTheme.BLACK else FridayOsTheme.BLACK,
-          if (isDone) FridayOsTheme.LIME else null
-        )
-        setOnClickListener { patchTodo(id, JSONObject().put("done", !isDone)) }
-        if (isDone) {
-          addView(OsIconView(ctx, OsIcon.CHECK, FridayOsTheme.LIME), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
-        } else {
-          addView(View(ctx).apply {
-            background = FridayOsTheme.circle(ctx, "#00000000", FridayOsTheme.WHITE)
-          }, FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER))
-        }
-      }
-      row.addView(checkCircle, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(14) })
-
-      val txtCol = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-        setOnClickListener {
+      val wrap = TodoRowBuilder.buildCard(
+        ctx = ctx,
+        t = t,
+        fmt = fmt,
+        onToggleDone = { id, nextDone -> patchTodo(id, JSONObject().put("done", nextDone)) },
+        onEdit = { id, title, notes, pri, cat ->
           editingId = id
-          etTitle.setText(t.optString("title"))
+          etTitle.setText(title)
           etNotes.setText(notes)
           selPriority = pri
-          selCategory = t.optString("category", "work")
+          selCategory = cat
           selRemindMin = 0
           btnSave.text = "Update To-Do"
           styleComposerPills()
           toggleComposer(reset = false)
-        }
-      }
-      txtCol.addView(TextView(ctx).apply {
-        text = t.optString("title")
-        setTextColor(Color.parseColor(inkHex)); textSize = 17f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        if (isDone) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-      })
-      if (notes.isNotEmpty()) {
-        txtCol.addView(TextView(ctx).apply {
-          text = notes; setTextColor(Color.parseColor(subInk)); textSize = 12f; maxLines = 1
-        })
-      }
-      val rem = t.optLong("remindAt", 0L)
-      val remStr = if (rem > 0L) " · ${fmt.format(Date(rem))}" else ""
-      txtCol.addView(TextView(ctx).apply {
-        text = "${t.optString("category", "work").uppercase()}$remStr"
-        setTextColor(Color.parseColor(subInk)); textSize = 11f; typeface = Typeface.DEFAULT_BOLD
-        setPadding(0, dp(3), 0, 0)
-      })
-      row.addView(txtCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-        marginEnd = dp(8)
-      })
-
-      // Right torn sticker + sleek circular close/delete button
-      val rightCol = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-      rightCol.addView(TextView(ctx).apply {
-        text = if (isDone) "DONE" else pri.uppercase()
-        setTextColor(Color.parseColor(if (isDone) "#A1A1AA" else FridayOsTheme.BLACK))
-        textSize = 9f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-        background = TornStickerDrawable(stampBg, 6f)
-        setPadding(dp(9), dp(4), dp(9), dp(4)); rotation = -6f
-      }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-        marginEnd = dp(8)
-      })
-
-      val delBtn = FrameLayout(ctx).apply {
-        background = FridayOsTheme.circle(ctx, FridayOsTheme.BLACK)
-        setOnClickListener { deleteTodo(id) }
-        addView(OsIconView(ctx, OsIcon.CLOSE, FridayOsTheme.WHITE), FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER))
-      }
-      rightCol.addView(delBtn, LinearLayout.LayoutParams(dp(32), dp(32)))
-      row.addView(rightCol)
-
-      wrap.addView(row)
+        },
+        onDelete = { id -> deleteTodo(id) }
+      )
       listCol.addView(wrap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
         bottomMargin = dp(12)
       })
@@ -589,49 +476,9 @@ class TodoToolView(
   }
 
   private fun checkDueAlerts() {
-    val now = System.currentTimeMillis()
-    var firstDue: JSONObject? = null
-    for (i in 0 until cachedTodos.length()) {
-      val t = cachedTodos.getJSONObject(i)
-      val id = t.optString("id")
-      val title = t.optString("title")
-      val pri = t.optString("priority", "high")
-      val isDone = t.optBoolean("done", false)
-      val rem = t.optLong("remindAt", 0L)
-      if (isDone) {
-        TodoAlertReceiver.cancelAlert(ctx, id)
-      } else if (rem > now) {
-        TodoAlertReceiver.scheduleAlert(ctx, id, title, pri, rem)
-      } else if (rem in 1..now) {
-        if (firstDue == null) firstDue = t
-        if (notifiedIds.add(id)) {
-          TodoAlertReceiver.showNotification(ctx, id, title, pri)
-        }
-      }
-    }
-    if (firstDue != null) {
-      dueAlertTodoId = firstDue.optString("id")
-      alertTitleTv.text = firstDue.optString("title")
-      alertSubTv.text = "${firstDue.optString("category", "work").uppercase()} · Reminder reached"
-      alertCard.visibility = View.VISIBLE
-    } else {
-      dueAlertTodoId = ""
-      alertCard.visibility = View.GONE
-    }
+    dueAlertTodoId = TodoRowBuilder.syncDueAlerts(ctx, cachedTodos, notifiedIds, alertCard, alertTitleTv, alertSubTv)
   }
 
-  private fun requestJson(method: String, urlStr: String, key: String, body: JSONObject?): JSONObject? = runCatching {
-    val c = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-      requestMethod = method; connectTimeout = 2500; readTimeout = 4000
-      if (key.isNotEmpty()) {
-        setRequestProperty("X-Server-Token", key)
-        setRequestProperty("Authorization", "Bearer $key")
-      }
-      if (body != null) {
-        doOutput = true; setRequestProperty("Content-Type", "application/json")
-      }
-    }
-    if (body != null) OutputStreamWriter(c.outputStream, Charsets.UTF_8).use { it.write(body.toString()) }
-    if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().readText()) else null
-  }.getOrNull()
+  private fun requestJson(method: String, urlStr: String, key: String, body: JSONObject?): JSONObject? =
+    TodoRowBuilder.requestJson(method, urlStr, key, body)
 }

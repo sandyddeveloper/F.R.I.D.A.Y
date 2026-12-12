@@ -33,6 +33,7 @@ import com.friday.os.ui.OsOnboardingFlows
 import com.friday.os.ui.OsPetOverlayView
 import com.friday.os.ui.OsProfileView
 import com.friday.os.ui.OsScreens
+import com.friday.os.ui.OsUsageScreen
 import com.friday.os.ui.SettingsView
 import com.friday.os.ui.TodoToolView
 import com.friday.os.ui.ToolRunnerView
@@ -44,7 +45,7 @@ import kotlin.concurrent.thread
 class MainActivity : ComponentActivity() {
   private var activeTab = "splash"
   private lateinit var hubUpdater: (String, String) -> Unit
-  private lateinit var usageUpdater: (OsScreens.UsageSnapshot) -> Unit
+  private lateinit var usageUpdater: (OsUsageScreen.UsageSnapshot) -> Unit
   private lateinit var launcherLockUpdater: (Boolean) -> Unit
   private lateinit var toolRunner: ToolRunnerView
   private lateinit var todoTool: TodoToolView
@@ -206,7 +207,7 @@ class MainActivity : ComponentActivity() {
     launcherView = launchV
     launcherLockUpdater = launchLockFn
 
-    val (usageV, usageFn) = OsScreens.buildUsageScreen(
+    val (usageV, usageFn) = OsUsageScreen.build(
       this,
       onBack = { selectTab("hub") },
       onRefresh = { refreshLiveState() },
@@ -398,12 +399,9 @@ class MainActivity : ComponentActivity() {
       val hostRaw = prefs.getString("server_host", "127.0.0.1:8765")?.trim().orEmpty().ifEmpty { "127.0.0.1:8765" }
       val base = if (hostRaw.startsWith("http")) hostRaw.trimEnd('/') else "http://$hostRaw"
       val key = prefs.getString("server_key", "")?.trim().orEmpty()
-      val aiBase = base.replace(":8765", ":8000")
-
-      val health = fetchJson("$aiBase/health", key)
       val v1Health = fetchJson("$base/api/v1/health", key)
-      val aiOn = health?.optBoolean("ollama_online", false) == true || v1Health?.optBoolean("ok", false) == true
-      val model = v1Health?.optString("active_model") ?: health?.optString("active_model", "offline") ?: "offline"
+      val aiOn = v1Health?.optBoolean("ok", false) == true && v1Health.optBoolean("ollama_online", true)
+      val model = v1Health?.optString("active_model", "offline") ?: "offline"
       val profile = v1Health?.optString("speed_profile", "turbo")?.replaceFirstChar { it.uppercase() } ?: if (aiOn) "Turbo" else "Standby"
       val memCount = v1Health?.optInt("memories_count", 0) ?: 0
 
@@ -445,7 +443,7 @@ class MainActivity : ComponentActivity() {
         launcherLockUpdater(serverConnected)
         hubUpdater("8 Apps", if (serverConnected) "Server Connected · $model" else "Laptop & AI Hub ready")
         usageUpdater(
-          OsScreens.UsageSnapshot(
+          OsUsageScreen.UsageSnapshot(
             ramText = ramText,
             modeText = profile,
             aiText = if (aiOn) model else "Offline",
