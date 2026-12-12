@@ -1,0 +1,13 @@
+{
+  "name": "friday",
+  "version": "1.0.0",
+  "description": "Friday OS Laptop Controller agent — generates a 6-digit pairing key for Friday OS",
+  "bin": {
+    "friday": "./bin/friday.js"
+  },
+  "scripts": {
+    "start": "node ./bin/friday.js"
+  },
+  "keywords": ["friday-os", "laptop-controller", "remote"],
+  "license": "MIT"
+}

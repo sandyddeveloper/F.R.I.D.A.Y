@@ -1,15 +1,16 @@
 plugins {
   alias(libs.plugins.android.application)
+  alias(libs.plugins.kotlin.android)
 }
 
 android {
-  namespace = "com.santhu.phonebox"
-  compileSdk = 36
+  namespace = "com.pocketnode.server"
+  compileSdk = 35
 
   defaultConfig {
-    applicationId = "com.santhu.phonebox"
+    applicationId = "com.pocketnode.server"
     minSdk = 26
-    targetSdk = 34
+    targetSdk = 28
     versionCode = 1
     versionName = "1.0.0"
   }
@@ -26,41 +27,31 @@ android {
     targetCompatibility = JavaVersion.VERSION_17
   }
 
-  buildFeatures {
-    buildConfig = true
-    aidl = false
-    shaders = false
-  }
-
-  androidResources {
-    ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+  kotlinOptions {
+    jvmTarget = "17"
   }
 
   packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
     resources {
       excludes += setOf(
-        "/META-INF/{AL2.0,LGPL2.1}",
-        "/META-INF/INDEX.LIST",
-        "/META-INF/io.netty.versions.properties",
-        "/META-INF/*.kotlin_module"
+        "META-INF/INDEX.LIST",
+        "META-INF/io.netty.versions.properties",
+        "META-INF/*.kotlin_module"
       )
     }
   }
-}
-
-kotlin {
-  jvmToolchain(17)
 }
 
 dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.activity.ktx)
   implementation(libs.androidx.lifecycle.runtime.ktx)
-  implementation(libs.androidx.webkit)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.ktor.server.core)
   implementation(libs.ktor.server.cio)
-  implementation(libs.zxing.core)
+  implementation(libs.ktor.server.websockets)
   implementation(libs.slf4j.nop)
-  testImplementation(libs.junit)
 }

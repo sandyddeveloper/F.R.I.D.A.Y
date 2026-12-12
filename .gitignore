@@ -1,15 +1,23 @@
 # Android / Gradle
 .gradle/
+.kotlin/
 build/
 app/build/
+friday-os/build/
 local.properties
 *.apk
 *.aab
 *.keystore
 *.jks
+*.tgz
+
+# Node / Desktop
+node_modules/
+desktop-app/dist/
+desktop-app/release/
+*.exe
 
 # Runtime & Personal Bridge State
-node_modules/
 bridge/.telemetry.lock
 bridge/.watch.lock
 bridge/.phonebox-active.json

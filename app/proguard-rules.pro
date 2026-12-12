@@ -1,3 +1,3 @@
-# Keep Ktor and Kotlin reflection/coroutines classes intact
+-keep class com.pocketnode.server.** { *; }
 -dontwarn io.ktor.**
 -dontwarn org.slf4j.**
