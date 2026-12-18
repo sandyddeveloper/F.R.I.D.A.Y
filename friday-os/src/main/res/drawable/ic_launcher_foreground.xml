@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <!-- Upper sweeping F ribbon -->
+  <path android:pathData="M29,56 C29,40 38,29 55,29 L75,29 C73,37 67,42 56,42 L46,42 C38,42 33,47 29,56 Z">
+    <aapt:attr name="android:fillColor">
+      <gradient
+        android:type="linear"
+        android:startX="29"
+        android:startY="56"
+        android:endX="75"
+        android:endY="29"
+        android:startColor="#10E858"
+        android:centerColor="#2AF598"
+        android:endColor="#0C8C47" />
+    </aapt:attr>
+  </path>
+  <!-- Lower sweeping F ribbon -->
+  <path android:pathData="M29,76 C29,60 38,50 54,50 L65,50 C63,57 57,62 49,62 L42,62 C35,62 32,67 29,76 Z">
+    <aapt:attr name="android:fillColor">
+      <gradient
+        android:type="linear"
+        android:startX="29"
+        android:startY="76"
+        android:endX="65"
+        android:endY="50"
+        android:startColor="#10E858"
+        android:centerColor="#16B862"
+        android:endColor="#074F27" />
+    </aapt:attr>
+  </path>
+  <!-- 4-point AI sparkle -->
+  <path
+    android:pathData="M73,44 L75.2,49.8 L81,52 L75.2,54.2 L73,60 L70.8,54.2 L65,52 L70.8,49.8 Z"
+    android:fillColor="#86FF90" />
+</vector>

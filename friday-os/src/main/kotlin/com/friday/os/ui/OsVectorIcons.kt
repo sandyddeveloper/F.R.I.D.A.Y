@@ -45,6 +45,7 @@ class OsIconView(
     super.onDraw(canvas)
     val s = minOf(width, height).toFloat()
     if (s <= 0f) return
+    paint.strokeWidth = maxOf(FridayOsTheme.dp(context, 2).toFloat(), s * 0.082f)
     val p = s * 0.14f
     val l = (width - s) / 2f + p
     val t = (height - s) / 2f + p
@@ -164,11 +165,11 @@ class OsIconView(
       }
       OsIcon.BACK -> {
         val oldSw = paint.strokeWidth
-        paint.strokeWidth = oldSw * 1.45f
+        paint.strokeWidth = oldSw * 1.25f
         path.reset()
-        path.moveTo(cx + w * 0.16f, t + h * 0.14f)
-        path.lineTo(cx - w * 0.2f, cy)
-        path.lineTo(cx + w * 0.16f, b - h * 0.14f)
+        path.moveTo(cx + w * 0.14f, t + h * 0.16f)
+        path.lineTo(cx - w * 0.18f, cy)
+        path.lineTo(cx + w * 0.14f, b - h * 0.16f)
         canvas.drawPath(path, paint)
         paint.strokeWidth = oldSw
       }
@@ -206,8 +207,9 @@ class OsIconView(
         canvas.drawRoundRect(rect, w * 0.28f, w * 0.28f, paint)
       }
       OsIcon.MENU -> {
-        canvas.drawLine(l, cy - h * 0.2f, r, cy - h * 0.2f, paint)
-        canvas.drawLine(l, cy + h * 0.2f, r, cy + h * 0.2f, paint)
+        canvas.drawLine(l + w * 0.08f, cy - h * 0.22f, r - w * 0.08f, cy - h * 0.22f, paint)
+        canvas.drawLine(l + w * 0.08f, cy, r - w * 0.08f, cy, paint)
+        canvas.drawLine(l + w * 0.08f, cy + h * 0.22f, r - w * 0.24f, cy + h * 0.22f, paint)
       }
       OsIcon.ARROW_RIGHT -> {
         canvas.drawLine(l, cy, r, cy, paint)

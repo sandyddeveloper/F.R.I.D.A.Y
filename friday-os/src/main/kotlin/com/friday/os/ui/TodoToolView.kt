@@ -38,7 +38,7 @@ class TodoToolView(
 ) {
   val root: LinearLayout = LinearLayout(ctx).apply {
     orientation = LinearLayout.VERTICAL
-    setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+    background = FridayOsTheme.emeraldNoirBg()
     setPadding(dp(18), dp(14), dp(18), dp(14))
     visibility = View.GONE
   }
@@ -89,21 +89,21 @@ class TodoToolView(
 
     // Top bar
     val top = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    val backBtn = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, FridayOsTheme.WHITE)
+    val backBtn = FridayOsMotion.pressable(FrameLayout(ctx).apply {
+      background = FridayOsTheme.glassPill(ctx, 99)
       setOnClickListener { close() }
-      addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.BLACK), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
-    }
-    addBtn = TextView(ctx).apply {
-      text = "+ New"; setTextColor(Color.parseColor(FridayOsTheme.BLACK)); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
-      gravity = Gravity.CENTER; background = FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 99)
-      setPadding(dp(16), dp(8), dp(16), dp(8))
+      addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+    })
+    addBtn = FridayOsMotion.pressable(TextView(ctx).apply {
+      text = "+ New"; setTextColor(Color.parseColor(FridayOsTheme.ON_EMERALD)); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER; background = FridayOsTheme.emeraldPill(ctx, 99)
+      setPadding(dp(14), dp(8), dp(14), dp(8))
       setOnClickListener { toggleComposer(reset = true) }
-    }
-    top.addView(backBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+    })
+    top.addView(backBtn, LinearLayout.LayoutParams(dp(42), dp(42)))
     top.addView(TextView(ctx).apply {
-      text = "To-Do"; setTextColor(Color.WHITE); textSize = 20f
-      typeface = Typeface.create("sans-serif-black", Typeface.BOLD); gravity = Gravity.CENTER
+      text = "To-Do & Alarms"; setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)); textSize = 18f
+      typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     top.addView(addBtn)
     root.addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {

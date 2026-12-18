@@ -23,6 +23,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.friday.os.ui.AgentsAndApprovalsView
 import com.friday.os.ui.AiHubView
+import com.friday.os.ui.FridayOsMotion
 import com.friday.os.ui.AutomationsView
 import com.friday.os.ui.DashboardView
 import com.friday.os.ui.FridayOsTheme
@@ -148,17 +149,9 @@ class MainActivity : ComponentActivity() {
     )
 
     fun syncSystemBars(forceDark: Boolean = false) {
-      val anyOverlayOpen = !forceDark && listOf(
-        toolRunner.root, todoTool.root, lapController.root,
-        aiHubView.root, agentsView.root, automationsView.root, memoryVaultView.root, insightsView.root,
-        settingsView.root, dashboardView.root
-      ).any { it.visibility == View.VISIBLE }
-      val lightBg = !forceDark && !anyOverlayOpen && (activeTab == "hub" || activeTab == "onboarding")
-      val bgHex = if (lightBg) FridayOsTheme.OFF_WHITE else FridayOsTheme.BLACK
-      root.setBackgroundColor(Color.parseColor(bgHex))
+      root.setBackgroundColor(Color.parseColor(FridayOsTheme.OBSIDIAN))
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        val lightFlag = if (lightBg) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0
-        window.insetsController?.setSystemBarsAppearance(lightFlag, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)
+        window.insetsController?.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)
       }
     }
     syncBarsCallback = { syncSystemBars() }
@@ -166,16 +159,16 @@ class MainActivity : ComponentActivity() {
     val openToolFn: (String) -> Unit = { id ->
       when (id) {
         "pair" -> selectTab("pairing")
-        "todo" -> { todoTool.open(); syncSystemBars(forceDark = true) }
-        "lap" -> { lapController.open(); syncSystemBars(forceDark = true) }
-        "ai" -> { aiHubView.open(); syncSystemBars(forceDark = true) }
-        "agents" -> { agentsView.open(); syncSystemBars(forceDark = true) }
-        "automations" -> { automationsView.open(); syncSystemBars(forceDark = true) }
-        "memory" -> { memoryVaultView.open(); syncSystemBars(forceDark = true) }
-        "insights" -> { insightsView.open(); syncSystemBars(forceDark = true) }
-        "settings" -> { settingsView.open(); syncSystemBars(forceDark = true) }
-        "dashboard" -> { dashboardView.open(); syncSystemBars(forceDark = true) }
-        else -> { toolRunner.open(id); syncSystemBars(forceDark = true) }
+        "todo" -> { todoTool.open(); FridayOsMotion.openOverlay(todoTool.root); syncSystemBars(forceDark = true) }
+        "lap" -> { lapController.open(); FridayOsMotion.openOverlay(lapController.root); syncSystemBars(forceDark = true) }
+        "ai" -> { aiHubView.open(); FridayOsMotion.openOverlay(aiHubView.root); syncSystemBars(forceDark = true) }
+        "agents" -> { agentsView.open(); FridayOsMotion.openOverlay(agentsView.root); syncSystemBars(forceDark = true) }
+        "automations" -> { automationsView.open(); FridayOsMotion.openOverlay(automationsView.root); syncSystemBars(forceDark = true) }
+        "memory" -> { memoryVaultView.open(); FridayOsMotion.openOverlay(memoryVaultView.root); syncSystemBars(forceDark = true) }
+        "insights" -> { insightsView.open(); FridayOsMotion.openOverlay(insightsView.root); syncSystemBars(forceDark = true) }
+        "settings" -> { settingsView.open(); FridayOsMotion.openOverlay(settingsView.root); syncSystemBars(forceDark = true) }
+        "dashboard" -> { dashboardView.open(); FridayOsMotion.openOverlay(dashboardView.root); syncSystemBars(forceDark = true) }
+        else -> { toolRunner.open(id); FridayOsMotion.openOverlay(toolRunner.root); syncSystemBars(forceDark = true) }
       }
     }
 
@@ -244,7 +237,7 @@ class MainActivity : ComponentActivity() {
     settingsView = SettingsView(
       this,
       onBack = { closeOverlaySmooth(settingsView.root) },
-      onOpenDashboard = { closeOverlaySmooth(settingsView.root); dashboardView.open(); syncSystemBars(forceDark = true) },
+      onOpenDashboard = { closeOverlaySmooth(settingsView.root); dashboardView.open(); FridayOsMotion.openOverlay(dashboardView.root); syncSystemBars(forceDark = true) },
       onOpenPairing = { selectTab("pairing") },
       onOpenProfile = { selectTab("profile") },
       onPetToggled = { enabled -> petOverlay.visibility = if (enabled) View.VISIBLE else View.GONE }
@@ -252,7 +245,7 @@ class MainActivity : ComponentActivity() {
     dashboardView = DashboardView(
       this,
       onBack = { closeOverlaySmooth(dashboardView.root) },
-      onOpenConfig = { closeOverlaySmooth(dashboardView.root); settingsView.open(); syncSystemBars(forceDark = true) },
+      onOpenConfig = { closeOverlaySmooth(dashboardView.root); settingsView.open(); FridayOsMotion.openOverlay(settingsView.root); syncSystemBars(forceDark = true) },
       onOpenTool = openToolFn
     )
 
@@ -266,33 +259,33 @@ class MainActivity : ComponentActivity() {
     }
 
     var currentView: View = splashView
-    val decel = DecelerateInterpolator(1.8f)
+    val decel = FridayOsMotion.EMPHASIZED
 
     fun animateSwap(outgoing: View, incoming: View, forward: Boolean) {
       if (outgoing === incoming) return
       outgoing.animate().cancel()
       incoming.animate().cancel()
-      val shift = resources.displayMetrics.density * 44f
+      val shift = resources.displayMetrics.density * 32f
       incoming.visibility = View.VISIBLE
       incoming.alpha = 0f
-      incoming.translationX = if (forward) shift else -shift * 0.6f
-      incoming.scaleX = if (forward) 0.97f else 1f
-      incoming.scaleY = if (forward) 0.97f else 1f
+      incoming.translationX = if (forward) shift else -shift * 0.55f
+      incoming.scaleX = if (forward) 0.985f else 1f
+      incoming.scaleY = if (forward) 0.985f else 1f
       incoming.bringToFront()
       incoming.animate()
         .alpha(1f)
         .translationX(0f)
         .scaleX(1f)
         .scaleY(1f)
-        .setDuration(300L)
+        .setDuration(260L)
         .setInterpolator(decel)
         .start()
 
       outgoing.animate()
         .alpha(0f)
-        .translationX(if (forward) -shift * 0.5f else shift)
-        .setDuration(230L)
-        .setInterpolator(decel)
+        .translationX(if (forward) -shift * 0.45f else shift)
+        .setDuration(190L)
+        .setInterpolator(FridayOsMotion.DECEL)
         .withEndAction {
           if (currentView !== outgoing) {
             outgoing.visibility = View.GONE
@@ -371,21 +364,7 @@ class MainActivity : ComponentActivity() {
   }
 
   private fun closeOverlaySmooth(v: View) {
-    if (v.visibility != View.VISIBLE) return
-    v.animate().cancel()
-    val shift = resources.displayMetrics.density * 48f
-    v.animate()
-      .alpha(0f)
-      .translationX(shift)
-      .setDuration(220L)
-      .setInterpolator(DecelerateInterpolator(1.6f))
-      .withEndAction {
-        v.visibility = View.GONE
-        v.alpha = 1f
-        v.translationX = 0f
-        syncBarsCallback?.invoke()
-      }
-      .start()
+    FridayOsMotion.closeOverlay(v) { syncBarsCallback?.invoke() }
   }
 
   private fun refreshLiveState() {
@@ -462,14 +441,8 @@ class MainActivity : ComponentActivity() {
     }
   }
 
-  private fun fetchJson(urlStr: String, key: String = ""): JSONObject? = runCatching {
-    val c = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-      connectTimeout = 1500; readTimeout = 2000
-      if (key.isNotEmpty()) {
-        setRequestProperty("X-Server-Token", key)
-        setRequestProperty("Authorization", "Bearer $key")
-      }
-    }
-    if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().readText()) else null
-  }.getOrNull()
+  private fun fetchJson(urlStr: String, key: String = ""): JSONObject? {
+    val hdrs = if (key.isNotEmpty()) mapOf("X-Server-Token" to key, "Authorization" to "Bearer $key") else emptyMap()
+    return com.friday.os.ui.FridayV1Client.requestJson("GET", urlStr, null, hdrs, connectTimeoutMs = 1500, readTimeoutMs = 2000)
+  }
 }

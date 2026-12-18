@@ -28,7 +28,7 @@ class DashboardView(
 
   val root = LinearLayout(ctx).apply {
     orientation = LinearLayout.VERTICAL
-    setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+    background = FridayOsTheme.emeraldNoirBg()
     setPadding(dp(18), dp(10), dp(18), dp(12))
     visibility = View.GONE
   }
@@ -45,28 +45,28 @@ class DashboardView(
       orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
       setPadding(0, dp(4), 0, dp(16))
     }
-    val backAvatar = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, FridayOsTheme.WHITE)
+    val backAvatar = FridayOsMotion.pressable(FrameLayout(ctx).apply {
+      background = FridayOsTheme.glassPill(ctx, 99)
       setOnClickListener { onBack() }
-      addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.BLACK), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
-    }
-    header.addView(backAvatar, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(12) })
+      addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+    })
+    header.addView(backAvatar, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(12) })
 
     val greetCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-    greetCol.addView(TextView(ctx).apply { text = "Welcome back,"; textSize = 12f; setTextColor(Color.parseColor("#9CA3AF")) })
-    greetCol.addView(TextView(ctx).apply { text = userName; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE) })
+    greetCol.addView(TextView(ctx).apply { text = "FRIDAY_AI.DB SYNCED"; textSize = 10f; typeface = Typeface.MONOSPACE; setTextColor(Color.parseColor(FridayOsTheme.EMERALD_ACCENT)) })
+    greetCol.addView(TextView(ctx).apply { text = "Personal Bento"; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)) })
     header.addView(greetCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-    val refreshBtn = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, "#1E2028")
+    val refreshBtn = FridayOsMotion.pressable(FrameLayout(ctx).apply {
+      background = FridayOsTheme.glassPill(ctx, 99)
       setOnClickListener { loadDashboard() }
-      addView(OsIconView(ctx, OsIcon.REFRESH, FridayOsTheme.WHITE), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
-    }
-    val cfgBtn = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, "#1E2028")
+      addView(OsIconView(ctx, OsIcon.REFRESH, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+    })
+    val cfgBtn = FridayOsMotion.pressable(FrameLayout(ctx).apply {
+      background = FridayOsTheme.glassPill(ctx, 99)
       setOnClickListener { onOpenConfig() }
-      addView(OsIconView(ctx, OsIcon.MENU, FridayOsTheme.WHITE), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
-    }
+      addView(OsIconView(ctx, OsIcon.MENU, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+    })
     header.addView(refreshBtn, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(8) })
     header.addView(cfgBtn, LinearLayout.LayoutParams(dp(42), dp(42)))
     root.addView(header)
@@ -97,56 +97,61 @@ class DashboardView(
     scrollCol.removeAllViews()
     moodViews.clear()
 
-    // Hero Daily Score Card (Acid-Lime with circular progress ring)
-    val hero = LinearLayout(ctx).apply {
+    // Hero Daily Score Glass Card (Stitch #7 BentoDashboard)
+    val hero = FridayOsMotion.pressable(LinearLayout(ctx).apply {
       orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-      background = FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 26)
+      background = FridayOsTheme.glassCard(ctx, 20)
       setPadding(dp(20), dp(18), dp(18), dp(18))
       setOnClickListener { onOpenTool("todo") }
-    }
+    })
     val heroTxt = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     heroTxt.addView(TextView(ctx).apply {
-      text = "Daily Score"; textSize = 22f; typeface = Typeface.DEFAULT_BOLD
-      setTextColor(Color.parseColor(FridayOsTheme.BLACK))
+      text = "DAILY SCORE"; textSize = 10f; typeface = Typeface.MONOSPACE
+      setTextColor(Color.parseColor(FridayOsTheme.EMERALD_ACCENT)); letterSpacing = 0.08f
+    })
+    heroTxt.addView(TextView(ctx).apply {
+      text = "Personal Bento"; textSize = 20f; typeface = Typeface.DEFAULT_BOLD
+      setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY))
+      setPadding(0, dp(2), 0, 0)
     })
     scoreSubTv = TextView(ctx).apply {
-      text = "Syncing tasks..."; textSize = 13f
-      setTextColor(Color.parseColor("#27272A")); setPadding(0, dp(4), 0, 0)
+      text = "Syncing tasks & gym..."; textSize = 12f
+      setTextColor(Color.parseColor(FridayOsTheme.TEXT_SECONDARY)); setPadding(0, dp(4), 0, 0)
     }
     heroTxt.addView(scoreSubTv)
     hero.addView(heroTxt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-    scoreRing = RingProgressView(ctx, FridayOsTheme.BLACK, "#9FC422", 0.0f, "0%", true)
-    hero.addView(scoreRing, LinearLayout.LayoutParams(dp(76), dp(76)))
+    scoreRing = RingProgressView(ctx, FridayOsTheme.EMERALD, "#1F3326", 0.0f, "0%", true)
+    hero.addView(scoreRing, LinearLayout.LayoutParams(dp(74), dp(74)))
     scrollCol.addView(hero, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16) })
 
-    // Mood Selector Strip
-    val moodHeader = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    moodHeader.addView(TextView(ctx).apply {
-      text = "Choose your mood for today"; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
-    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-    moodHeader.addView(TextView(ctx).apply { text = ">"; textSize = 15f; setTextColor(Color.parseColor("#9CA3AF")) })
-    scrollCol.addView(moodHeader, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
+    // Mood Selector Chips (Focused | Energized | Calm | Tired)
+    scrollCol.addView(TextView(ctx).apply {
+      text = "CURRENT MOOD"; textSize = 10f; typeface = Typeface.MONOSPACE
+      setTextColor(Color.parseColor(FridayOsTheme.MUTED)); letterSpacing = 0.08f
+      setPadding(0, 0, 0, dp(8))
+    })
 
-    val savedMood = prefs.getInt("today_mood", 1)
+    val savedMood = prefs.getInt("today_mood", 0)
+    val moodLabels = listOf("Focused", "Energized", "Calm", "Tired")
     val moodRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-    val moodColors = listOf("#D4FF33", "#FB923C", "#B366FF", "#60A5FA", "#FF5CA8")
-    for (idx in 0 until 5) {
-      val pill = FrameLayout(ctx).apply {
-        val selected = idx == savedMood
-        background = FridayOsTheme.circle(ctx, if (selected) moodColors[idx] else "#1E2028", if (selected) FridayOsTheme.WHITE else null)
-        addView(MoodFaceView(ctx, idx, if (selected) FridayOsTheme.BLACK else moodColors[idx]), FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER))
+    moodLabels.forEachIndexed { idx, label ->
+      val selected = idx == savedMood
+      val chip = FridayOsMotion.pressable(TextView(ctx).apply {
+        text = label; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+        setTextColor(Color.parseColor(if (selected) FridayOsTheme.ON_EMERALD else FridayOsTheme.TEXT_PRIMARY))
+        background = if (selected) FridayOsTheme.emeraldPill(ctx, 99) else FridayOsTheme.glassPill(ctx, 99)
+        setPadding(dp(8), dp(9), dp(8), dp(9))
         setOnClickListener {
           prefs.edit().putInt("today_mood", idx).apply()
           loadDashboard()
         }
-      }
-      moodViews.add(pill)
-      val wrap = FrameLayout(ctx)
-      wrap.addView(pill, FrameLayout.LayoutParams(dp(50), dp(50), Gravity.CENTER))
-      moodRow.addView(wrap, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+      })
+      moodRow.addView(chip, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+        if (idx < moodLabels.size - 1) rightMargin = dp(6)
+      })
     }
-    scrollCol.addView(moodRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(18) })
+    scrollCol.addView(moodRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16) })
 
     // Dynamic 2-column Bento Cards from Settings -> Config -> Dashboard
     val enabled = mutableListOf<View>()
@@ -179,36 +184,35 @@ class DashboardView(
   }
 
   private fun makeBentoTile(title: String, accentHex: String, icon: OsIcon, progress: Float, toolId: String): Triple<LinearLayout, TextView, TextView> {
-    val card = LinearLayout(ctx).apply {
+    val card = FridayOsMotion.pressable(LinearLayout(ctx).apply {
       orientation = LinearLayout.VERTICAL
-      background = FridayOsTheme.glass(ctx, "#241E212D", "#40FFFFFF", 24)
+      background = FridayOsTheme.glassCard(ctx, 16)
       setPadding(dp(16), dp(16), dp(16), dp(16))
       setOnClickListener { onOpenTool(toolId) }
-    }
+    })
     val topRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    topRow.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
+    topRow.addView(TextView(ctx).apply {
+      text = title.uppercase(); textSize = 10f; typeface = Typeface.MONOSPACE
+      setTextColor(Color.parseColor(FridayOsTheme.MUTED)); letterSpacing = 0.06f
+    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     val ringWrap = FrameLayout(ctx)
-    ringWrap.addView(RingProgressView(ctx, accentHex, "#2E313D", progress, "", false), FrameLayout.LayoutParams(dp(44), dp(44)))
+    ringWrap.addView(RingProgressView(ctx, FridayOsTheme.EMERALD, "#1F3326", progress, "", false), FrameLayout.LayoutParams(dp(36), dp(36)))
     val inner = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, "#262934")
-      addView(OsIconView(ctx, icon, accentHex), FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER))
+      background = FridayOsTheme.circle(ctx, FridayOsTheme.SURFACE_CONTAINER)
+      addView(OsIconView(ctx, icon, FridayOsTheme.EMERALD_ACCENT), FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER))
     }
-    ringWrap.addView(inner, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+    ringWrap.addView(inner, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
     topRow.addView(ringWrap)
     card.addView(topRow)
 
     val bigTv = TextView(ctx).apply {
-      text = "--"; textSize = 26f; typeface = Typeface.DEFAULT_BOLD
-      setTextColor(Color.WHITE); setPadding(0, dp(4), 0, dp(4))
-    }
-    val titleTv = TextView(ctx).apply {
-      text = title; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+      text = "--"; textSize = 22f; typeface = Typeface.DEFAULT_BOLD
+      setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)); setPadding(0, dp(8), 0, dp(2))
     }
     val subTv = TextView(ctx).apply {
-      text = "Loading..."; textSize = 12f; setTextColor(Color.parseColor("#8E929F"))
-      setPadding(0, dp(2), 0, 0)
+      text = "Loading..."; textSize = 12f; setTextColor(Color.parseColor(FridayOsTheme.TEXT_SECONDARY))
     }
-    card.addView(bigTv); card.addView(titleTv); card.addView(subTv)
+    card.addView(bigTv); card.addView(subTv)
     return Triple(card, bigTv, subTv)
   }
 

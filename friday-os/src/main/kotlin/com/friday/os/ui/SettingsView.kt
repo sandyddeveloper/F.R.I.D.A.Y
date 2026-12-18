@@ -27,7 +27,7 @@ class SettingsView(
 
   val root = LinearLayout(ctx).apply {
     orientation = LinearLayout.VERTICAL
-    setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+    background = FridayOsTheme.emeraldNoirBg()
     setPadding(dp(20), dp(12), dp(20), dp(14))
     visibility = View.GONE
   }

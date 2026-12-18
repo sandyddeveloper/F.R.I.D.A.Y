@@ -39,7 +39,7 @@ object OsUsageScreen {
     onViewDetails: () -> Unit
   ): Pair<View, (UsageSnapshot) -> Unit> {
     val scroll = ScrollView(ctx).apply {
-      setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+      background = FridayOsTheme.emeraldNoirBg()
       isVerticalScrollBarEnabled = false
     }
     val col = LinearLayout(ctx).apply {

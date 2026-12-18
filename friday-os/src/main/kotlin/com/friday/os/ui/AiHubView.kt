@@ -28,7 +28,7 @@ class AiHubView(
   private val dp = { v: Int -> FridayOsTheme.dp(ctx, v) }
   val root = LinearLayout(ctx).apply {
     orientation = LinearLayout.VERTICAL
-    setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+    background = FridayOsTheme.emeraldNoirBg()
     setPadding(dp(20), dp(12), dp(20), dp(14))
     visibility = View.GONE
   }
@@ -207,19 +207,19 @@ class AiHubView(
     val isUser = role == "user"
     val card = LinearLayout(ctx).apply {
       orientation = LinearLayout.VERTICAL
-      background = if (isUser) FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 20) else FridayOsTheme.glass(ctx, "#261E202B", "#3AFFFFFF", 20)
+      background = if (isUser) FridayOsTheme.glass(ctx, "#3310E858", "#5510E858", 18) else FridayOsTheme.glassCard(ctx, 18)
       setPadding(dp(16), dp(14), dp(16), dp(14))
     }
     card.addView(TextView(ctx).apply {
       text = content; textSize = 15.5f
       setLineSpacing(dp(2).toFloat(), 1.15f)
-      setTextColor(Color.parseColor(if (isUser) FridayOsTheme.BLACK else FridayOsTheme.WHITE))
+      setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY))
     })
     if (!isUser && trace != null && trace.has("agent")) {
       card.addView(TextView(ctx).apply {
         text = friendlyActionLabel(trace)
-        textSize = 12f; typeface = Typeface.DEFAULT_BOLD
-        setTextColor(Color.parseColor(FridayOsTheme.VIOLET))
+        textSize = 11f; typeface = Typeface.MONOSPACE
+        setTextColor(Color.parseColor(FridayOsTheme.EMERALD_ACCENT))
         setPadding(0, dp(8), 0, 0)
       })
     }

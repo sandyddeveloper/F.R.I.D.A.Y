@@ -19,7 +19,7 @@ class MemoryVaultView(private val ctx: Context, private val onBack: () -> Unit) 
   private val dp = { v: Int -> FridayOsTheme.dp(ctx, v) }
   val root = LinearLayout(ctx).apply {
     orientation = LinearLayout.VERTICAL
-    setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+    background = FridayOsTheme.emeraldNoirBg()
     setPadding(dp(20), dp(12), dp(20), dp(14))
     visibility = View.GONE
   }

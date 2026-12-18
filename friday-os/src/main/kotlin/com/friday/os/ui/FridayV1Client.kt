@@ -28,6 +28,38 @@ object FridayV1Client {
     return base to key
   }
 
+  fun requestJson(
+    method: String,
+    urlStr: String,
+    body: JSONObject? = null,
+    headers: Map<String, String> = emptyMap(),
+    connectTimeoutMs: Int = 2500,
+    readTimeoutMs: Int = 4000,
+    includeErrorStream: Boolean = false
+  ): JSONObject? = runCatching {
+    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+      requestMethod = method
+      connectTimeout = connectTimeoutMs
+      readTimeout = readTimeoutMs
+      headers.forEach { (k, v) -> if (v.isNotEmpty()) setRequestProperty(k, v) }
+      if (body != null) {
+        doOutput = true
+        setRequestProperty("Content-Type", "application/json")
+      }
+    }
+    try {
+      if (body != null) {
+        conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+      }
+      val ok = conn.responseCode in 200..299
+      val stream = if (ok) conn.inputStream else if (includeErrorStream) conn.errorStream else null
+      val text = stream?.bufferedReader()?.use { it.readText() } ?: return@runCatching null
+      JSONObject(text)
+    } finally {
+      conn.disconnect()
+    }
+  }.getOrNull()
+
   fun request(
     ctx: Context,
     method: String,
@@ -37,26 +69,16 @@ object FridayV1Client {
   ) {
     thread(isDaemon = true) {
       val (base, key) = serverBase(ctx)
-      val res = runCatching {
-        val conn = (URL("$base$path").openConnection() as HttpURLConnection).apply {
-          requestMethod = method
-          connectTimeout = 4000
-          readTimeout = 25000
-          setRequestProperty("Content-Type", "application/json")
-          if (key.isNotEmpty()) {
-            setRequestProperty("X-Server-Token", key)
-            setRequestProperty("Authorization", "Bearer $key")
-          }
-          if (body != null && (method == "POST" || method == "PUT")) {
-            doOutput = true
-            outputStream.use { it.write(body.toString().toByteArray()) }
-          }
-        }
-        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
-        val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
-        conn.disconnect()
-        JSONObject(text)
-      }.getOrNull()
+      val hdrs = if (key.isNotEmpty()) mapOf("X-Server-Token" to key, "Authorization" to "Bearer $key") else emptyMap()
+      val res = requestJson(
+        method = method,
+        urlStr = "$base$path",
+        body = body,
+        headers = hdrs,
+        connectTimeoutMs = 4000,
+        readTimeoutMs = 25000,
+        includeErrorStream = true
+      )
       mainHandler.post { onDone(res) }
     }
   }
@@ -67,28 +89,28 @@ object FridayV1Client {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
       setPadding(0, dp(4), 0, dp(14))
-      addView(FrameLayout(ctx).apply {
-        background = FridayOsTheme.circle(ctx, FridayOsTheme.WHITE)
+      addView(FridayOsMotion.pressable(FrameLayout(ctx).apply {
+        background = FridayOsTheme.glassPill(ctx, 99)
         setOnClickListener { onBack() }
-        addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.BLACK), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
-      }, LinearLayout.LayoutParams(dp(46), dp(46)))
+        addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+      }), LinearLayout.LayoutParams(dp(42), dp(42)))
 
       addView(TextView(ctx).apply {
-        text = title; textSize = 21f; typeface = Typeface.DEFAULT_BOLD
-        setTextColor(Color.parseColor(FridayOsTheme.WHITE)); gravity = Gravity.CENTER
+        text = title; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
+        setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)); gravity = Gravity.CENTER
       }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
       if (rightLabel != null && onRight != null) {
-        addView(TextView(ctx).apply {
-          text = rightLabel; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-          setTextColor(Color.parseColor(FridayOsTheme.BLACK))
-          background = FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 20)
-          setPadding(dp(16), dp(10), dp(16), dp(10))
-          minHeight = dp(44)
+        addView(FridayOsMotion.pressable(TextView(ctx).apply {
+          text = rightLabel; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+          setTextColor(Color.parseColor(FridayOsTheme.ON_EMERALD))
+          background = FridayOsTheme.emeraldPill(ctx, 99)
+          setPadding(dp(14), dp(8), dp(14), dp(8))
+          minHeight = dp(40)
           setOnClickListener { onRight() }
-        })
+        }))
       } else {
-        addView(TextView(ctx), LinearLayout.LayoutParams(dp(46), dp(46)))
+        addView(TextView(ctx), LinearLayout.LayoutParams(dp(42), dp(42)))
       }
     }
   }
@@ -98,26 +120,26 @@ object FridayV1Client {
     return LinearLayout(ctx).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER_HORIZONTAL
-      background = FridayOsTheme.pill(ctx, "#18181F", 22, "#2D2D38")
+      background = FridayOsTheme.glassCard(ctx, 16)
       setPadding(dp(22), dp(26), dp(22), dp(26))
       addView(TextView(ctx).apply {
         text = title; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-        setTextColor(Color.parseColor(FridayOsTheme.WHITE))
+        setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY))
       })
       addView(TextView(ctx).apply {
         text = subtitle; textSize = 14f; gravity = Gravity.CENTER
-        setTextColor(Color.parseColor("#A1A1AA"))
+        setTextColor(Color.parseColor(FridayOsTheme.TEXT_SECONDARY))
         setPadding(0, dp(8), 0, if (actionLabel != null) dp(16) else 0)
       })
       if (actionLabel != null && onAction != null) {
-        addView(TextView(ctx).apply {
+        addView(FridayOsMotion.pressable(TextView(ctx).apply {
           text = actionLabel; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-          setTextColor(Color.parseColor(FridayOsTheme.BLACK))
-          background = FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 20)
+          setTextColor(Color.parseColor(FridayOsTheme.ON_EMERALD))
+          background = FridayOsTheme.emeraldPill(ctx, 99)
           setPadding(dp(20), dp(12), dp(20), dp(12))
-          minHeight = dp(46)
+          minHeight = dp(44)
           setOnClickListener { onAction() }
-        })
+        }))
       }
     }
   }

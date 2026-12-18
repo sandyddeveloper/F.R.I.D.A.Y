@@ -29,7 +29,7 @@ class LapControllerView(
 ) {
   val root: LinearLayout = LinearLayout(ctx).apply {
     orientation = LinearLayout.VERTICAL
-    setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+    background = FridayOsTheme.emeraldNoirBg()
     setPadding(dp(18), dp(14), dp(18), dp(14))
     visibility = View.GONE
   }
@@ -53,32 +53,32 @@ class LapControllerView(
 
   init {
     val top = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    val backBtn = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, FridayOsTheme.WHITE)
+    val backBtn = FridayOsMotion.pressable(FrameLayout(ctx).apply {
+      background = FridayOsTheme.glassPill(ctx, 99)
       setOnClickListener { onBack() }
-      addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.BLACK), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
-    }
-    val refBtn = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, FridayOsTheme.WHITE)
+      addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+    })
+    val refBtn = FridayOsMotion.pressable(FrameLayout(ctx).apply {
+      background = FridayOsTheme.glassPill(ctx, 99)
       setOnClickListener { refreshStatus() }
-      addView(OsIconView(ctx, OsIcon.REFRESH, FridayOsTheme.BLACK), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
-    }
-    top.addView(backBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+      addView(OsIconView(ctx, OsIcon.REFRESH, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+    })
+    top.addView(backBtn, LinearLayout.LayoutParams(dp(42), dp(42)))
     top.addView(TextView(ctx).apply {
-      text = "Lap Controller"; setTextColor(Color.WHITE); textSize = 18f
-      typeface = Typeface.create("sans-serif-black", Typeface.BOLD); gravity = Gravity.CENTER
+      text = "Lap Controller"; setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)); textSize = 18f
+      typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-    top.addView(refBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+    top.addView(refBtn, LinearLayout.LayoutParams(dp(42), dp(42)))
     root.addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
       bottomMargin = dp(10)
     })
 
-    statusPillTv = TextView(ctx).apply {
-      text = "Checking laptop..."; setTextColor(Color.parseColor(FridayOsTheme.BLACK))
-      textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-      background = FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 99); setPadding(dp(14), dp(8), dp(14), dp(8))
+    statusPillTv = FridayOsMotion.pressable(TextView(ctx).apply {
+      text = "Checking laptop..."; setTextColor(Color.parseColor(FridayOsTheme.ON_EMERALD))
+      textSize = 12f; typeface = Typeface.MONOSPACE; gravity = Gravity.CENTER
+      background = FridayOsTheme.emeraldPill(ctx, 99); setPadding(dp(14), dp(8), dp(14), dp(8))
       setOnClickListener { onOpenPairing() }
-    }
+    })
     root.addView(statusPillTv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
       bottomMargin = dp(10)
     })
@@ -103,9 +103,9 @@ class LapControllerView(
     // 1. APPS & BROWSER PANEL
     appsPanel = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     fun appCard(title: String, sub: String, bgHex: String, inkHex: String, appId: String): LinearLayout =
-      LinearLayout(ctx).apply {
+      FridayOsMotion.pressable(LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        background = FridayOsTheme.pill(ctx, bgHex, 24, if (bgHex == "#1B1B22") "#2F2F3A" else null)
+        background = FridayOsTheme.glassCard(ctx, 16)
         setPadding(dp(16), dp(16), dp(16), dp(16))
         setOnClickListener {
           if (appId == "terminal_tab") switchMode("terminal")
@@ -113,13 +113,13 @@ class LapControllerView(
           else launchLapApp(appId, etUrl.text.toString().trim())
         }
         addView(TextView(ctx).apply {
-          text = title; setTextColor(Color.parseColor(inkHex)); textSize = 17f; typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+          text = title; setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)); textSize = 16f; typeface = Typeface.DEFAULT_BOLD
         })
         addView(TextView(ctx).apply {
-          text = sub; setTextColor(Color.parseColor(if (inkHex == FridayOsTheme.BLACK) "#27272A" else "#A1A1AA")); textSize = 11f
+          text = sub; setTextColor(Color.parseColor(FridayOsTheme.MUTED)); textSize = 12f
           setPadding(0, dp(3), 0, 0)
         })
-      }
+      }, scaleDown = 0.96f)
 
     fun addAppRow(c1: LinearLayout, c2: LinearLayout) {
       val r = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -257,7 +257,14 @@ class LapControllerView(
         if (res != null && res.optBoolean("ok", false)) {
           val hn = res.optString("hostname", "Laptop")
           val ram = res.optInt("ramUsedPct", 0)
-          statusPillTv.text = "Connected · $hn · RAM $ram%"
+          val perm = res.optBoolean("permanent", false)
+          val days = res.optInt("daysRemaining", -1)
+          val ttl = when {
+            perm -> " · Permanent"
+            days >= 0 -> " · ${days}d left"
+            else -> ""
+          }
+          statusPillTv.text = "Connected · $hn · RAM $ram%$ttl"
           statusPillTv.background = FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 99)
           if (currentDir.isEmpty()) currentDir = res.optString("homeDir", "")
         } else {
@@ -340,13 +347,6 @@ class LapControllerView(
     }
   }
 
-  private fun lapReq(method: String, host: String, tok: String, path: String, body: JSONObject?): JSONObject? = runCatching {
-    val c = (URL("http://$host$path").openConnection() as HttpURLConnection).apply {
-      requestMethod = method; connectTimeout = 2500; readTimeout = 15_000
-      setRequestProperty("X-Lap-Token", tok)
-      if (body != null) { doOutput = true; setRequestProperty("Content-Type", "application/json") }
-    }
-    if (body != null) OutputStreamWriter(c.outputStream, Charsets.UTF_8).use { it.write(body.toString()) }
-    if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().readText()) else null
-  }.getOrNull()
+  private fun lapReq(method: String, host: String, tok: String, path: String, body: JSONObject?): JSONObject? =
+    FridayV1Client.requestJson(method, "http://$host$path", body, mapOf("X-Lap-Token" to tok), readTimeoutMs = 15_000)
 }

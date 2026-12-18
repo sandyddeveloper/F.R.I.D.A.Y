@@ -32,7 +32,7 @@ object OsProfileView {
     onOpenPairing: () -> Unit
   ): Pair<View, () -> Unit> {
     val scroll = ScrollView(ctx).apply {
-      setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+      background = FridayOsTheme.emeraldNoirBg()
       isVerticalScrollBarEnabled = false
     }
     val col = LinearLayout(ctx).apply {
@@ -45,89 +45,84 @@ object OsProfileView {
 
     // Top Bar
     val top = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    val backBtn = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, FridayOsTheme.WHITE)
+    val backBtn = FridayOsMotion.pressable(FrameLayout(ctx).apply {
+      background = FridayOsTheme.glassPill(ctx, 99)
       setOnClickListener { onBack() }
-      addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.BLACK), FrameLayout.LayoutParams(dp(ctx, 22), dp(ctx, 22), Gravity.CENTER))
-    }
-    val refBtn = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, FridayOsTheme.WHITE)
+      addView(OsIconView(ctx, OsIcon.BACK, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(ctx, 20), dp(ctx, 20), Gravity.CENTER))
+    })
+    val refBtn = FridayOsMotion.pressable(FrameLayout(ctx).apply {
+      background = FridayOsTheme.glassPill(ctx, 99)
       setOnClickListener { refreshFn() }
-      addView(OsIconView(ctx, OsIcon.REFRESH, FridayOsTheme.BLACK), FrameLayout.LayoutParams(dp(ctx, 22), dp(ctx, 22), Gravity.CENTER))
-    }
-    top.addView(backBtn, LinearLayout.LayoutParams(dp(ctx, 40), dp(ctx, 40)))
+      addView(OsIconView(ctx, OsIcon.REFRESH, FridayOsTheme.TEXT_PRIMARY), FrameLayout.LayoutParams(dp(ctx, 20), dp(ctx, 20), Gravity.CENTER))
+    })
+    top.addView(backBtn, LinearLayout.LayoutParams(dp(ctx, 42), dp(ctx, 42)))
     top.addView(TextView(ctx).apply {
-      text = "Profile"
-      setTextColor(Color.WHITE); textSize = 18f; typeface = Typeface.create("sans-serif-black", Typeface.BOLD); gravity = Gravity.CENTER
+      text = "Settings & Profile"
+      setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)); textSize = 18f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-    top.addView(refBtn, LinearLayout.LayoutParams(dp(ctx, 40), dp(ctx, 40)))
+    top.addView(refBtn, LinearLayout.LayoutParams(dp(ctx, 42), dp(ctx, 42)))
     col.addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
       bottomMargin = dp(ctx, 16)
     })
 
-    // Tilted Acid-Lime Profile Hero Card
-    val heroWrap = FrameLayout(ctx).apply { clipChildren = false }
+    // Stitch Profile Hero Glass Card
     val limeCard = LinearLayout(ctx).apply {
       orientation = LinearLayout.VERTICAL
-      background = FridayOsTheme.pill(ctx, FridayOsTheme.LIME, 26)
-      setPadding(dp(ctx, 20), dp(ctx, 26), dp(ctx, 20), dp(ctx, 20))
-      rotation = -1.8f
+      background = FridayOsTheme.glassCard(ctx, 20)
+      setPadding(dp(ctx, 18), dp(ctx, 18), dp(ctx, 18), dp(ctx, 18))
     }
 
     val profRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     val avatarBox = FrameLayout(ctx).apply {
-      background = FridayOsTheme.circle(ctx, FridayOsTheme.BLACK)
+      background = FridayOsTheme.circle(ctx, FridayOsTheme.SURFACE_CONTAINER, FridayOsTheme.EMERALD)
       clipToOutline = true
     }
     val avatarLetter = TextView(ctx).apply {
-      text = "F"; setTextColor(Color.parseColor(FridayOsTheme.LIME)); textSize = 24f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+      text = "F"; setTextColor(Color.parseColor(FridayOsTheme.EMERALD_ACCENT)); textSize = 22f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
     }
     val avatarImg = ImageView(ctx).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE }
     avatarBox.addView(avatarLetter, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
     avatarBox.addView(avatarImg, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-    profRow.addView(avatarBox, LinearLayout.LayoutParams(dp(ctx, 64), dp(ctx, 64)).apply { marginEnd = dp(ctx, 14) })
+    profRow.addView(avatarBox, LinearLayout.LayoutParams(dp(ctx, 56), dp(ctx, 56)).apply { marginEnd = dp(ctx, 14) })
 
     val infoCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     val nameTv = TextView(ctx).apply {
-      text = "Friday User"; setTextColor(Color.parseColor(FridayOsTheme.BLACK)); textSize = 22f
-      typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+      text = "Friday User"; setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)); textSize = 18f
+      typeface = Typeface.DEFAULT_BOLD
     }
     val contactTv = TextView(ctx).apply {
-      text = "No phone · No email"; setTextColor(Color.parseColor("#27272A")); textSize = 12f
+      text = "No phone · No email"; setTextColor(Color.parseColor(FridayOsTheme.TEXT_SECONDARY)); textSize = 12f
+      setPadding(0, dp(ctx, 2), 0, 0)
     }
     infoCol.addView(nameTv)
     infoCol.addView(contactTv)
     profRow.addView(infoCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    profRow.addView(TextView(ctx).apply {
+      text = "ACTIVE"; setTextColor(Color.parseColor(FridayOsTheme.ON_EMERALD))
+      textSize = 9f; typeface = Typeface.MONOSPACE
+      background = FridayOsTheme.emeraldPill(ctx, 99)
+      setPadding(dp(ctx, 9), dp(ctx, 4), dp(ctx, 9), dp(ctx, 4))
+    })
     limeCard.addView(profRow)
 
-    heroWrap.addView(limeCard, FrameLayout.LayoutParams(
-      FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
-    ).apply { topMargin = dp(ctx, 14) })
-
-    heroWrap.addView(TextView(ctx).apply {
-      text = "FRIDAY OS\nMEMBER"
-      setTextColor(Color.parseColor(FridayOsTheme.BLACK)); textSize = 10f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-      background = TornStickerDrawable(FridayOsTheme.VIOLET, 8f)
-      setPadding(dp(ctx, 12), dp(ctx, 6), dp(ctx, 12), dp(ctx, 6)); rotation = -8f
-    }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
-    col.addView(heroWrap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-      bottomMargin = dp(ctx, 16)
+    col.addView(limeCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+      bottomMargin = dp(ctx, 14)
     })
 
-    // Helper for API info cards
+    // Helper for API info glass cards
     fun makeCard(bgHex: String, strokeHex: String? = null) = LinearLayout(ctx).apply {
       orientation = LinearLayout.VERTICAL
-      background = FridayOsTheme.pill(ctx, bgHex, 24, strokeHex)
-      setPadding(dp(ctx, 18), dp(ctx, 16), dp(ctx, 18), dp(ctx, 16))
+      background = FridayOsTheme.glassCard(ctx, 16)
+      setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14))
     }
 
     fun addKv(parent: LinearLayout, key: String, initVal: String, inkHex: String, subHex: String): TextView {
       val r = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(ctx, 5), 0, dp(ctx, 5)) }
       r.addView(TextView(ctx).apply {
-        text = key; setTextColor(Color.parseColor(subHex)); textSize = 13f
+        text = key; setTextColor(Color.parseColor(FridayOsTheme.MUTED)); textSize = 13f
       }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
       val v = TextView(ctx).apply {
-        text = initVal; setTextColor(Color.parseColor(inkHex)); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
+        text = initVal; setTextColor(Color.parseColor(FridayOsTheme.TEXT_PRIMARY)); textSize = 13f; typeface = Typeface.MONOSPACE
       }
       r.addView(v)
       parent.addView(r)
@@ -247,14 +242,8 @@ object OsProfileView {
     return scroll to refreshFn
   }
 
-  private fun fetchJson(urlStr: String, key: String): JSONObject? = runCatching {
-    val c = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-      connectTimeout = 2000; readTimeout = 2500
-      if (key.isNotEmpty()) {
-        setRequestProperty("X-Server-Token", key)
-        setRequestProperty("Authorization", "Bearer $key")
-      }
-    }
-    if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().readText()) else null
-  }.getOrNull()
+  private fun fetchJson(urlStr: String, key: String): JSONObject? {
+    val hdrs = if (key.isNotEmpty()) mapOf("X-Server-Token" to key, "Authorization" to "Bearer $key") else emptyMap()
+    return FridayV1Client.requestJson("GET", urlStr, null, hdrs, connectTimeoutMs = 2000, readTimeoutMs = 2500)
+  }
 }

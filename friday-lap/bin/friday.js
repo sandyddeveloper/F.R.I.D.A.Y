@@ -4,13 +4,16 @@ const dgram = require('dgram');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
 const { exec, spawn } = require('child_process');
+const store = require('../lib/store');
+const autostart = require('../lib/autostart');
+const { printBanner } = require('../lib/banner');
 
 const PORT = Number(process.env.FRIDAY_LAP_PORT || 9876);
 const UDP_PORT = 9877;
 const PAIR_CODE = String(Math.floor(100000 + Math.random() * 900000));
-const TOKENS = new Set();
+const args = process.argv.slice(2);
+const PERMANENT_DEFAULT = args.includes('--permanent') || process.env.FRIDAY_LAP_PERMANENT === '1';
 
 function getLanIp() {
   const nets = os.networkInterfaces();
@@ -23,14 +26,13 @@ function getLanIp() {
 }
 
 function sendJson(res, status, obj) {
-  const body = JSON.stringify(obj);
   res.writeHead(status, {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type, X-Lap-Token',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'
   });
-  res.end(body);
+  res.end(JSON.stringify(obj));
 }
 
 function readBody(req) {
@@ -43,234 +45,256 @@ function readBody(req) {
   });
 }
 
-function isAuthed(req) {
-  const tok = (req.headers['x-lap-token'] || '').trim();
-  return TOKENS.has(tok);
-}
-
 function launchApp(app, arg) {
   const target = (arg || '').trim();
   const isWin = process.platform === 'win32';
   const isMac = process.platform === 'darwin';
-
   if (app === 'antigravity') {
-    const cmd = isWin ? 'start "" antigravity' : isMac ? 'open -a "Antigravity"' : 'antigravity &';
-    exec(cmd, { windowsHide: true });
+    exec(isWin ? 'start "" antigravity' : isMac ? 'open -a "Antigravity"' : 'antigravity &', { windowsHide: true });
     return 'Launched Antigravity';
   }
   if (app === 'vscode') {
     const p = target ? `"${target}"` : '.';
-    const cmd = isWin ? `code ${p}` : `code ${p}`;
-    exec(cmd, { windowsHide: true });
+    exec(`code ${p}`, { windowsHide: true });
     return 'Launched VS Code';
   }
   if (app === 'chrome') {
     const url = target || 'https://www.google.com';
-    const cmd = isWin ? `start chrome "${url}"` : isMac ? `open -a "Google Chrome" "${url}"` : `google-chrome "${url}" &`;
-    exec(cmd, { windowsHide: true });
+    exec(isWin ? `start chrome "${url}"` : isMac ? `open -a "Google Chrome" "${url}"` : `google-chrome "${url}" &`, { windowsHide: true });
     return `Opened Chrome (${url})`;
   }
   if (app === 'browser') {
     const url = target || 'https://www.google.com';
-    const cmd = isWin ? `start "" "${url}"` : isMac ? `open "${url}"` : `xdg-open "${url}" &`;
-    exec(cmd, { windowsHide: true });
+    exec(isWin ? `start "" "${url}"` : isMac ? `open "${url}"` : `xdg-open "${url}" &`, { windowsHide: true });
     return `Opened Browser (${url})`;
   }
   if (app === 'explorer' || app === 'files') {
     const dir = target || os.homedir();
-    const cmd = isWin ? `explorer "${dir}"` : isMac ? `open "${dir}"` : `xdg-open "${dir}" &`;
-    exec(cmd, { windowsHide: true });
-    return `Opened File Explorer (${dir})`;
+    exec(isWin ? `explorer "${dir}"` : isMac ? `open "${dir}"` : `xdg-open "${dir}" &`, { windowsHide: true });
+    return `Opened Files (${dir})`;
   }
   if (app === 'terminal') {
-    const cmd = isWin ? 'start wt || start powershell' : isMac ? 'open -a Terminal' : 'x-terminal-emulator &';
-    exec(cmd, { windowsHide: true });
+    if (isWin) spawn('cmd.exe', ['/c', 'start', 'powershell.exe'], { detached: true, stdio: 'ignore' }).unref();
+    else if (isMac) exec('open -a Terminal');
+    else exec('x-terminal-emulator &');
     return 'Opened Terminal';
   }
   return `Unknown app: ${app}`;
 }
 
 function runSystemAction(action) {
-  if (process.platform !== 'win32') return `Action '${action}' queued`;
-  const cmds = {
-    lock: 'rundll32.exe user32.dll,LockWorkStation',
-    mute: 'powershell -c "(New-Object -ComObject WScript.Shell).SendKeys([char]173)"',
-    vol_up: 'powershell -c "(New-Object -ComObject WScript.Shell).SendKeys([char]175)"',
-    vol_down: 'powershell -c "(New-Object -ComObject WScript.Shell).SendKeys([char]174)"'
-  };
-  const c = cmds[action];
-  if (c) exec(c, { windowsHide: true });
-  return c ? `Executed ${action}` : `Unsupported action: ${action}`;
+  const isWin = process.platform === 'win32';
+  const isMac = process.platform === 'darwin';
+  if (action === 'lock') {
+    exec(isWin ? 'rundll32.exe user32.dll,LockWorkStation' : isMac ? 'pmset displaysleepnow' : 'loginctl lock-session');
+    return 'Locked screen';
+  }
+  if (action === 'mute') {
+    if (isWin) exec('powershell -c "(New-Object -ComObject WScript.Shell).SendKeys([char]173)"');
+    else if (isMac) exec('osascript -e "set volume output muted true"');
+    else exec('amixer -D pulse sset Master toggle');
+    return 'Toggled mute';
+  }
+  if (action === 'vol_up' && isWin) {
+    exec('powershell -c "(New-Object -ComObject WScript.Shell).SendKeys([char]175)"');
+    return 'Volume up';
+  }
+  if (action === 'vol_down' && isWin) {
+    exec('powershell -c "(New-Object -ComObject WScript.Shell).SendKeys([char]174)"');
+    return 'Volume down';
+  }
+  return `Executed ${action}`;
 }
 
-const server = http.createServer(async (req, res) => {
-  if (req.method === 'OPTIONS') return sendJson(res, 204, {});
-  const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+function startServer(isDaemon) {
+  const server = http.createServer(async (req, res) => {
+    if (req.method === 'OPTIONS') return sendJson(res, 204, {});
+    const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
 
-  if (req.method === 'GET' && url.pathname === '/api/ping') {
-    return sendJson(res, 200, { ok: true, hostname: os.hostname(), platform: process.platform, port: PORT });
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/pair') {
-    const body = await readBody(req);
-    if (String(body.code || '').trim() !== PAIR_CODE) {
-      return sendJson(res, 401, { ok: false, error: 'Invalid 6-digit key' });
+    if (req.method === 'GET' && url.pathname === '/api/ping') {
+      return sendJson(res, 200, { ok: true, hostname: os.hostname(), platform: process.platform, port: PORT, pid: process.pid });
     }
-    const token = 'LAP-' + crypto.randomBytes(16).toString('hex');
-    TOKENS.add(token);
-    console.log(`[PAIR] Connected: ${body.deviceName || 'Friday OS'}`);
-    return sendJson(res, 200, { ok: true, token, hostname: os.hostname(), platform: process.platform, homeDir: os.homedir() });
-  }
 
-  if (!isAuthed(req)) return sendJson(res, 401, { ok: false, error: 'Unauthorized' });
-
-  if (req.method === 'GET' && url.pathname === '/api/status') {
-    const totalMem = os.totalmem();
-    const freeMem = os.freemem();
-    return sendJson(res, 200, {
-      ok: true,
-      hostname: os.hostname(),
-      platform: process.platform,
-      uptimeSec: Math.floor(os.uptime()),
-      ramUsedPct: Math.round(((totalMem - freeMem) / totalMem) * 100),
-      homeDir: os.homedir()
-    });
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/exec') {
-    const body = await readBody(req);
-    const cmd = String(body.cmd || '').trim();
-    if (!cmd) return sendJson(res, 400, { ok: false, error: 'cmd required' });
-    const shell = process.platform === 'win32' ? 'powershell.exe' : '/bin/sh';
-    exec(cmd, { shell, cwd: body.cwd || os.homedir(), timeout: 30000, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
-      sendJson(res, 200, {
-        ok: !err,
-        exitCode: err ? (err.code || 1) : 0,
-        output: (stdout || '') + (stderr ? `\n${stderr}` : '')
+    if (req.method === 'POST' && url.pathname === '/api/pair') {
+      const body = await readBody(req);
+      if (String(body.code || '').trim() !== PAIR_CODE) {
+        return sendJson(res, 401, { ok: false, error: 'Invalid 6-digit key' });
+      }
+      const perm = Boolean(body.permanent) || PERMANENT_DEFAULT;
+      const issued = store.issueToken(body.deviceName || 'Friday OS', perm);
+      console.log(`[PAIR] Connected: ${issued.deviceName} (${perm ? 'permanent' : '30d'})`);
+      return sendJson(res, 200, {
+        ok: true, token: issued.token, expiresAt: issued.expiresAt,
+        daysValid: perm ? 0 : 30, hostname: os.hostname(), platform: process.platform, homeDir: os.homedir()
       });
+    }
+
+    const tokInfo = store.getTokenInfo(req.headers['x-lap-token']);
+    if (!tokInfo) return sendJson(res, 401, { ok: false, error: 'Unauthorized or expired' });
+
+    if (req.method === 'GET' && url.pathname === '/api/status') {
+      const totalMem = os.totalmem();
+      const freeMem = os.freemem();
+      return sendJson(res, 200, {
+        ok: true, hostname: os.hostname(), platform: process.platform,
+        uptimeSec: Math.floor(os.uptime()), ramUsedPct: Math.round(((totalMem - freeMem) / totalMem) * 100),
+        homeDir: os.homedir(), expiresAt: tokInfo.expiresAt, daysRemaining: tokInfo.daysRemaining, permanent: tokInfo.permanent
+      });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/exec') {
+      const body = await readBody(req);
+      const cmd = String(body.cmd || '').trim();
+      if (!cmd) return sendJson(res, 400, { ok: false, error: 'cmd required' });
+      const shell = process.platform === 'win32' ? 'powershell.exe' : '/bin/sh';
+      exec(cmd, { shell, cwd: body.cwd || os.homedir(), timeout: 30000, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
+        const out = [stdout, stderr].filter(Boolean).join('\n').trim();
+        sendJson(res, 200, { ok: !err, exitCode: err ? (err.code || 1) : 0, output: out || (err ? err.message : '(done)') });
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/app') {
+      const body = await readBody(req);
+      return sendJson(res, 200, { ok: true, message: launchApp(String(body.app || ''), body.arg) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/system') {
+      const body = await readBody(req);
+      return sendJson(res, 200, { ok: true, message: runSystemAction(String(body.action || '')) });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/files') {
+      const targetDir = path.resolve(url.searchParams.get('path') || os.homedir());
+      try {
+        const entries = fs.readdirSync(targetDir, { withFileTypes: true }).slice(0, 120).map((e) => ({
+          name: e.name, isDir: e.isDirectory(), fullPath: path.join(targetDir, e.name)
+        })).sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
+        return sendJson(res, 200, { ok: true, path: targetDir, parent: path.dirname(targetDir), entries });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: e.message });
+      }
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/file') {
+      const fp = url.searchParams.get('path') || '';
+      try {
+        return sendJson(res, 200, { ok: true, path: fp, content: fs.readFileSync(fp, 'utf8').slice(0, 8000) });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: e.message });
+      }
+    }
+
+    sendJson(res, 404, { ok: false, error: 'Not found' });
+  });
+
+  const udp = dgram.createSocket('udp4');
+  udp.on('error', () => { });
+  udp.on('message', (msg, rinfo) => {
+    if (msg.toString().trim() === 'FRIDAY_LAP_DISCOVER') {
+      udp.send(Buffer.from(JSON.stringify({ service: 'friday-lap', port: PORT, hostname: os.hostname() })), rinfo.port, rinfo.address);
+    }
+  });
+  udp.bind(UDP_PORT);
+
+  const cleanup = () => { store.removeDaemonInfo(); process.exit(0); };
+  process.on('SIGINT', cleanup);
+  process.on('SIGTERM', cleanup);
+
+  server.listen(PORT, '0.0.0.0', () => {
+    store.writeDaemonInfo({ pid: process.pid, port: PORT, pairCode: PAIR_CODE, startedAt: Date.now() });
+    if (!isDaemon) {
+      printBanner(getLanIp(), PORT, PAIR_CODE, 'Foreground mode (Ctrl+C will stop the server)');
+    } else {
+      console.log(`[DAEMON] F.R.I.D.A.Y. Lap running on ${getLanIp()}:${PORT} (PID ${process.pid})`);
+    }
+  });
+}
+
+function pingLocal(port) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/api/ping', timeout: 700 }, (res) => {
+      let data = '';
+      res.on('data', (c) => (data += c));
+      res.on('end', () => { try { resolve(JSON.parse(data)); } catch { resolve(null); } });
+    });
+    req.on('error', () => resolve(null));
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+  });
+}
+
+async function ensureDaemonAndShowBanner() {
+  let alive = await pingLocal(PORT);
+  if (!alive) {
+    const logFd = fs.openSync(store.logPath(), 'a');
+    const child = spawn(process.execPath, [__filename, '--daemon', ...(PERMANENT_DEFAULT ? ['--permanent'] : [])], {
+      detached: true, windowsHide: true, stdio: ['ignore', logFd, logFd], env: process.env
+    });
+    child.unref();
+    fs.closeSync(logFd);
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 150));
+      alive = await pingLocal(PORT);
+      if (alive) break;
+    }
+  }
+  const info = store.readDaemonInfo();
+  if (!info || !alive) {
+    console.error(`Failed to start friday-lap background daemon. Check ${store.logPath()}`);
+    process.exit(1);
+  }
+  const tokens = store.loadAuth();
+  const note = `Running in background (PID ${info.pid} • ${tokens.length} paired device(s) • 30-day persistent). Safe to Ctrl+C or close terminal.`;
+  printBanner(getLanIp(), PORT, info.pairCode, note);
+}
+
+(async () => {
+  const cmd = args.find((a) => !a.startsWith('--')) || 'start';
+  if (args.includes('--daemon')) return startServer(true);
+  if (args.includes('--foreground')) return startServer(false);
+  if (cmd === 'start') return ensureDaemonAndShowBanner();
+
+  if (cmd === 'status') {
+    const alive = await pingLocal(PORT);
+    const info = store.readDaemonInfo();
+    const tokens = store.loadAuth();
+    console.log(`Daemon   : ${alive ? `RUNNING (PID ${alive.pid}, ${getLanIp()}:${PORT})` : 'STOPPED'}`);
+    console.log(`Pair Key : ${alive && info ? info.pairCode : 'N/A'}`);
+    console.log(`Autostart: ${autostart.isAutostartEnabled() ? 'ENABLED' : 'disabled'}`);
+    console.log(`Paired   : ${tokens.length} device(s)`);
+    tokens.forEach((t, i) => {
+      const days = t.expiresAt ? `${Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 86400000))}d left` : 'permanent';
+      console.log(`  [${i + 1}] ${t.deviceName} (${days})`);
     });
     return;
   }
 
-  if (req.method === 'POST' && url.pathname === '/api/app') {
-    const body = await readBody(req);
-    const msg = launchApp(String(body.app || '').toLowerCase(), body.arg);
-    return sendJson(res, 200, { ok: true, message: msg });
+  if (cmd === 'stop') {
+    const info = store.readDaemonInfo();
+    const alive = await pingLocal(PORT);
+    const pid = alive?.pid || info?.pid;
+    if (!pid) return console.log('friday-lap daemon is not running.');
+    try { process.kill(pid); } catch { }
+    store.removeDaemonInfo();
+    return console.log(`Stopped friday-lap daemon (PID ${pid}).`);
   }
 
-  if (req.method === 'POST' && url.pathname === '/api/system') {
-    const body = await readBody(req);
-    const msg = runSystemAction(String(body.action || '').toLowerCase());
-    return sendJson(res, 200, { ok: true, message: msg });
+  if (cmd === 'revoke') {
+    store.revokeAll();
+    return console.log('Revoked all paired Friday OS tokens.');
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/files') {
-    const dir = url.searchParams.get('path') || os.homedir();
-    try {
-      const entries = fs.readdirSync(dir, { withFileTypes: true }).slice(0, 80).map((e) => ({
-        name: e.name,
-        isDir: e.isDirectory(),
-        fullPath: path.join(dir, e.name)
-      }));
-      entries.sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
-      return sendJson(res, 200, { ok: true, path: dir, parent: path.dirname(dir), entries });
-    } catch (e) {
-      return sendJson(res, 400, { ok: false, error: e.message });
-    }
+  if (cmd === 'logs') {
+    if (!fs.existsSync(store.logPath())) return console.log('No logs yet.');
+    const lines = fs.readFileSync(store.logPath(), 'utf8').trim().split(/\r?\n/);
+    return console.log(lines.slice(-40).join('\n'));
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/file') {
-    const fp = url.searchParams.get('path') || '';
-    try {
-      const content = fs.readFileSync(fp, 'utf8').slice(0, 8000);
-      return sendJson(res, 200, { ok: true, path: fp, content });
-    } catch (e) {
-      return sendJson(res, 400, { ok: false, error: e.message });
-    }
+  if (cmd === 'autostart') {
+    const sub = args[args.indexOf('autostart') + 1] || 'on';
+    const msg = sub === 'off' ? autostart.disableAutostart() : autostart.enableAutostart(__filename);
+    return console.log(msg);
   }
 
-  sendJson(res, 404, { ok: false, error: 'Not found' });
-});
-
-// UDP LAN discovery responder so Friday OS finds this laptop with just the 6-digit key
-const udp = dgram.createSocket('udp4');
-udp.on('error', () => { });
-udp.on('message', (msg, rinfo) => {
-  if (msg.toString().trim() === 'FRIDAY_LAP_DISCOVER') {
-    const reply = Buffer.from(JSON.stringify({ service: 'friday-lap', port: PORT, hostname: os.hostname() }));
-    udp.send(reply, rinfo.port, rinfo.address);
-  }
-});
-udp.bind(UDP_PORT);
-
-const BIG_DIGITS = {
-  '0': ['█████', '█   █', '█   █', '█   █', '█████'],
-  '1': ['  ██ ', ' ███ ', '  ██ ', '  ██ ', '█████'],
-  '2': ['█████', '    █', '█████', '█    ', '█████'],
-  '3': ['█████', '    █', '█████', '    █', '█████'],
-  '4': ['█   █', '█   █', '█████', '    █', '    █'],
-  '5': ['█████', '█    ', '█████', '    █', '█████'],
-  '6': ['█████', '█    ', '█████', '█   █', '█████'],
-  '7': ['█████', '    █', '   █ ', '  █  ', '  █  '],
-  '8': ['█████', '█   █', '█████', '█   █', '█████'],
-  '9': ['█████', '█   █', '█████', '    █', '█████']
-};
-
-function oscLink(url, label) {
-  return `\x1b]8;;${url}\x07${label}\x1b]8;;\x07`;
-}
-
-function printBanner(ip) {
-  const LIME = '\x1b[38;2;212;255;51m';
-  const VIOLET = '\x1b[38;2;179;102;255m';
-  const WHITE = '\x1b[97m';
-  const MUTED = '\x1b[38;2;150;150;160m';
-  const LI_BG = '\x1b[48;2;10;102;194m\x1b[97m';
-  const PF_BG = '\x1b[48;2;179;102;255m\x1b[38;2;17;17;17m';
-  const KEY_BG = '\x1b[48;2;24;24;28m';
-  const BOLD = '\x1b[1m';
-  const RST = '\x1b[0m';
-
-  const linkedInUrl = process.env.FRIDAY_LINKEDIN || 'https://www.linkedin.com/in/santhoshraj';
-  const portfolioUrl = process.env.FRIDAY_PORTFOLIO || 'https://santhoshraj.dev';
-
-  const bigRows = [0, 1, 2, 3, 4].map((r) =>
-    PAIR_CODE.split('').map((d) => BIG_DIGITS[d][r]).join('  ')
-  );
-
-  const liBadge = oscLink(linkedInUrl, `${LI_BG}${BOLD} in ${RST} ${WHITE}${BOLD}LinkedIn${RST}`);
-  const pfBadge = oscLink(portfolioUrl, `${PF_BG}${BOLD} ◈ ${RST} ${VIOLET}${BOLD}Portfolio${RST}`);
-  const boxRow = (text, visLen) =>
-    `${VIOLET}${BOLD}  ║${RST}  ${text}${' '.repeat(Math.max(0, 60 - visLen))}${VIOLET}${BOLD}║${RST}`;
-  const hostText = `Host: ${os.hostname()}  •  LAN: ${ip}:${PORT}`;
-  const hostStyled = `${MUTED}Host:${RST} ${WHITE}${os.hostname()}${RST}  ${MUTED}•${RST}  ${MUTED}LAN:${RST} ${VIOLET}${ip}:${PORT}${RST}`;
-  const linkVisLen = ' in  LinkedIn   •    ◈  Portfolio  (Ctrl+Click to open)'.length;
-
-  console.log('');
-  console.log(`${VIOLET}${BOLD}  ╔══════════════════════════════════════════════════════════════╗${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${LIME}${BOLD}██████╗██████╗ ██╗██████╗  █████╗ ██╗   ██╗${RST}                 ${VIOLET}${BOLD}║${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${LIME}${BOLD}██╔═══╝██╔══██╗██║██╔══██╗██╔══██╗╚██╗ ██╔╝${RST}                 ${VIOLET}${BOLD}║${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${LIME}${BOLD}█████╗ ██████╔╝██║██║  ██║███████║ ╚████╔╝ ${RST}   ${VIOLET}${BOLD}LAPTOP OS${RST}     ${VIOLET}${BOLD}║${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${LIME}${BOLD}██╔══╝ ██╔══██╗██║██║  ██║██╔══██║  ╚██╔╝  ${RST}   ${MUTED}v1.0 // PRO${RST}   ${VIOLET}${BOLD}║${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${LIME}${BOLD}██║    ██║  ██║██║██████╔╝██║  ██║   ██║   ${RST}                 ${VIOLET}${BOLD}║${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${LIME}${BOLD}╚═╝    ╚═╝  ╚═╝╚═╝╚═════╝ ╚═╝  ╚═╝   ╚═╝   ${RST}                 ${VIOLET}${BOLD}║${RST}`);
-  console.log(`${VIOLET}${BOLD}  ╠══════════════════════════════════════════════════════════════╣${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${WHITE}${BOLD}◆ WELCOME TO F.R.I.D.A.Y${RST} ${MUTED}•${RST} ${LIME}YOUR LAPTOP. YOUR RULES.${RST}        ${VIOLET}${BOLD}║${RST}`);
-  console.log(boxRow(hostStyled, hostText.length));
-  console.log(`${VIOLET}${BOLD}  ╠══════════════════════════════════════════════════════════════╣${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${MUTED}ENTER THIS 6-DIGIT PAIRING KEY IN FRIDAY OS APP:${RST}            ${VIOLET}${BOLD}║${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}                                                              ${VIOLET}${BOLD}║${RST}`);
-  for (const row of bigRows) {
-    console.log(`${VIOLET}${BOLD}  ║${RST}         ${KEY_BG}  ${LIME}${BOLD}${row}${RST}${KEY_BG}  ${RST}         ${VIOLET}${BOLD}║${RST}`);
-  }
-  console.log(`${VIOLET}${BOLD}  ║${RST}                                                              ${VIOLET}${BOLD}║${RST}`);
-  console.log(`${VIOLET}${BOLD}  ╠══════════════════════════════════════════════════════════════╣${RST}`);
-  console.log(`${VIOLET}${BOLD}  ║${RST}  ${MUTED}Developed by${RST} ${LIME}${BOLD}Santhoshraj${RST}                                    ${VIOLET}${BOLD}║${RST}`);
-  console.log(boxRow(`${liBadge}   ${MUTED}•${RST}   ${pfBadge}  ${MUTED}(Ctrl+Click to open)${RST}`, linkVisLen));
-  console.log(`${VIOLET}${BOLD}  ╚══════════════════════════════════════════════════════════════╝${RST}`);
-  console.log('');
-}
-
-server.listen(PORT, '0.0.0.0', () => {
-  printBanner(getLanIp());
-});
+  console.log('Usage: friday [start | status | stop | revoke | logs | autostart on|off] [--foreground] [--permanent]');
+})();

@@ -10,9 +10,9 @@ android {
   defaultConfig {
     applicationId = "com.friday.os"
     minSdk = 26
-    targetSdk = 28
-    versionCode = 1
-    versionName = "1.0.0"
+    targetSdk = 34
+    versionCode = 2
+    versionName = "2.1.0"
   }
 
   buildTypes {

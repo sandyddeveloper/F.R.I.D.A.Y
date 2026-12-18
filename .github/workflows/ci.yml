@@ -6,12 +6,19 @@ on:
   pull_request:
     branches: [main, dev]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Check friday-lap CLI
         uses: actions/setup-node@v4
@@ -50,3 +57,9 @@ jobs:
 
       - name: Build Server and Friday OS APKs
         run: gradle :app:assembleDebug :friday-os:assembleDebug --no-daemon
+
+      - name: SonarQube Scan (when SONAR_TOKEN is configured)
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}

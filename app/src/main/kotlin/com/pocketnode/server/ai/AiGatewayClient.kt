@@ -8,9 +8,9 @@ import java.net.URL
 object AiGatewayClient {
   private const val BASE = "http://127.0.0.1:8000"
 
-  fun fetchMetrics(): JSONObject? = getJson("$BASE/api/metrics")
+  fun fetchMetrics(): JSONObject? = sendJson("GET", "$BASE/api/metrics", null, readTimeoutMs = 3000)
 
-  fun fetchKeys(): JSONObject? = getJson("$BASE/api/keys")
+  fun fetchKeys(): JSONObject? = sendJson("GET", "$BASE/api/keys", null, readTimeoutMs = 3000)
 
   fun createKey(name: String): JSONObject? =
     sendJson("POST", "$BASE/api/keys", JSONObject().put("name", name))
@@ -33,17 +33,6 @@ object AiGatewayClient {
   fun runBenchmark(model: String = ""): JSONObject? =
     sendJson("POST", "$BASE/api/benchmark/run", JSONObject().put("model", model), readTimeoutMs = 180_000)
 
-  private fun getJson(urlStr: String): JSONObject? = runCatching {
-    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-      requestMethod = "GET"
-      connectTimeout = 2000
-      readTimeout = 3000
-    }
-    if (conn.responseCode in 200..299) {
-      JSONObject(conn.inputStream.bufferedReader().readText())
-    } else null
-  }.getOrNull()
-
   private fun sendJson(
     method: String,
     urlStr: String,
@@ -52,18 +41,22 @@ object AiGatewayClient {
   ): JSONObject? = runCatching {
     val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
       requestMethod = method
-      connectTimeout = 3000
+      connectTimeout = 2500
       readTimeout = readTimeoutMs
       if (body != null) {
         doOutput = true
         setRequestProperty("Content-Type", "application/json")
       }
     }
-    if (body != null) {
-      OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body.toString()) }
+    try {
+      if (body != null) {
+        OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body.toString()) }
+      }
+      if (conn.responseCode in 200..299) {
+        JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+      } else null
+    } finally {
+      conn.disconnect()
     }
-    if (conn.responseCode in 200..299) {
-      JSONObject(conn.inputStream.bufferedReader().readText())
-    } else null
   }.getOrNull()
 }

@@ -27,7 +27,7 @@ class ToolRunnerView(
 ) {
   val root: LinearLayout = LinearLayout(ctx).apply {
     orientation = LinearLayout.VERTICAL
-    setBackgroundColor(Color.parseColor(FridayOsTheme.BLACK))
+    background = FridayOsTheme.emeraldNoirBg()
     setPadding(dp(18), dp(14), dp(18), dp(16))
     visibility = View.GONE
   }

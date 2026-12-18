@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <!-- Subtle server host ring -->
+  <path
+    android:pathData="M54,23 A31,31 0 1,1 53.99,23 Z"
+    android:strokeWidth="1.8"
+    android:strokeColor="#4410E858"
+    android:fillColor="#00000000" />
+  <!-- Upper sweeping F ribbon -->
+  <path android:pathData="M31,56 C31,41 39,31 55,31 L73,31 C71,38 66,43 56,43 L47,43 C39,43 35,48 31,56 Z">
+    <aapt:attr name="android:fillColor">
+      <gradient
+        android:type="linear"
+        android:startX="31"
+        android:startY="56"
+        android:endX="73"
+        android:endY="31"
+        android:startColor="#10E858"
+        android:centerColor="#2AF598"
+        android:endColor="#0C8C47" />
+    </aapt:attr>
+  </path>
+  <!-- Lower sweeping F ribbon -->
+  <path android:pathData="M31,74 C31,59 39,50 54,50 L64,50 C62,56 57,61 49,61 L43,61 C36,61 34,66 31,74 Z">
+    <aapt:attr name="android:fillColor">
+      <gradient
+        android:type="linear"
+        android:startX="31"
+        android:startY="74"
+        android:endX="64"
+        android:endY="50"
+        android:startColor="#10E858"
+        android:centerColor="#16B862"
+        android:endColor="#074F27" />
+    </aapt:attr>
+  </path>
+  <!-- Server status dot -->
+  <path
+    android:pathData="M73,44 L75.2,49.8 L81,52 L75.2,54.2 L73,60 L70.8,54.2 L65,52 L70.8,49.8 Z"
+    android:fillColor="#86FF90" />
+</vector>
